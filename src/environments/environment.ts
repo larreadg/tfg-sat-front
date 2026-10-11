@@ -8,5 +8,5 @@ export const environment = {
   // Nunca la clave de prueba: valida cualquier token y anula el gate anti-bot.
   turnstileSiteKey: '0x4AAAAAAEmSXxEIjd92-cJp',
   appName: 'AGUARD',
-  appVersion: 'v1.0.0'
+  appVersion: 'v1.0.1'
 };
