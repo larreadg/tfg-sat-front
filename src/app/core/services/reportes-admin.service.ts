@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ApiResponse } from '../models/api-response.model';
 import { ReporteDetalle, ReporteListItem, ReportesFiltros } from '../models/reporte.model';
@@ -28,9 +28,11 @@ export class ReportesAdminService {
 
   /**
    * CSV anonimizado (B4.6, `reporte.exportar`). Se baja como blob por HttpClient
-   * y no con un `<a href>`: el token va en una cabecera.
+   * y no con un `<a href>`: el token va en una cabecera. Devuelve la respuesta
+   * entera porque el nombre del archivo (con el período) viene en
+   * `Content-Disposition`. Sin rango, el back exporta los últimos 30 días.
    */
-  exportarCsv(filtros: { desde?: string; hasta?: string }): Observable<Blob> {
+  exportarCsv(filtros: { desde?: string; hasta?: string }): Observable<HttpResponse<Blob>> {
     let params = new HttpParams();
     if (filtros.desde) {
       params = params.set('desde', filtros.desde);
@@ -38,6 +40,6 @@ export class ReportesAdminService {
     if (filtros.hasta) {
       params = params.set('hasta', filtros.hasta);
     }
-    return this.http.get(`${REPORTES_ADMIN_URL}/exportacion`, { params, responseType: 'blob' });
+    return this.http.get(`${REPORTES_ADMIN_URL}/exportacion`, { params, responseType: 'blob', observe: 'response' });
   }
 }

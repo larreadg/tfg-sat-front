@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
@@ -102,6 +103,9 @@ export class Analisis {
   readonly error = signal(false);
 
   rango: Date[] | null = null;
+
+  /** Request del resumen en curso: se cancela si se aplica otro período antes. */
+  private cargaResumen?: Subscription;
 
   /** Período aplicado, para la cabecera del panel colapsado. */
   readonly filtrosAplicados = signal<string[]>([]);
@@ -247,13 +251,16 @@ export class Analisis {
     const filtros = this.filtros();
     this.exportando.set(true);
     this.reportesService.exportarCsv(filtros).subscribe({
-      next: (blob) => {
-        const url = URL.createObjectURL(blob);
+      next: (respuesta) => {
+        const url = URL.createObjectURL(respuesta.body ?? new Blob());
         const enlace = document.createElement('a');
         enlace.href = url;
-        enlace.download = `aguard-reportes-${new Date().toISOString().slice(0, 10)}.csv`;
+        enlace.download =
+          nombreDeArchivo(respuesta.headers.get('Content-Disposition')) ??
+          `aguard-reportes-${new Date().toISOString().slice(0, 10)}.csv`;
         enlace.click();
-        URL.revokeObjectURL(url);
+        // Liberar el blob en el mismo tick corta la descarga en Firefox y Safari.
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
         this.exportando.set(false);
       },
       error: async (err) => {
@@ -341,7 +348,8 @@ export class Analisis {
 
     this.loading.set(true);
     this.error.set(false);
-    this.service.obtenerResumen(filtros).subscribe({
+    this.cargaResumen?.unsubscribe();
+    this.cargaResumen = this.service.obtenerResumen(filtros).subscribe({
       next: (res) => {
         this.resumen.set(res.data ?? null);
         this.loading.set(false);
@@ -355,6 +363,12 @@ export class Analisis {
       }
     });
   }
+}
+
+/** `attachment; filename="x.csv"` -> `x.csv`. `null` si la cabecera no llegó. */
+function nombreDeArchivo(contentDisposition: string | null): string | null {
+  const nombre = contentDisposition?.match(/filename="?([^";]+)"?/)?.[1];
+  return nombre ?? null;
 }
 
 function inicioDelDia(fecha: Date): Date {

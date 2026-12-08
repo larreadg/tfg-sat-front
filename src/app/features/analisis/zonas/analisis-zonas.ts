@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CardModule } from 'primeng/card';
@@ -46,13 +47,17 @@ export class AnalisisZonas {
   readonly errorPicos = signal(false);
 
   constructor() {
-    effect(() => {
+    // `onCleanup` cancela la request anterior: si se aplican dos períodos
+    // seguidos y la primera respuesta llega última, no pisa a la nueva.
+    effect((onCleanup) => {
       const meses = this.meses();
-      untracked(() => this.cargarZonas(meses));
+      const suscripcion = untracked(() => this.cargarZonas(meses));
+      onCleanup(() => suscripcion.unsubscribe());
     });
-    effect(() => {
+    effect((onCleanup) => {
       const filtros = this.filtros();
-      untracked(() => this.cargarPicos(filtros));
+      const suscripcion = untracked(() => this.cargarPicos(filtros));
+      onCleanup(() => suscripcion.unsubscribe());
     });
   }
 
@@ -68,10 +73,10 @@ export class AnalisisZonas {
     return departamento ? `${distrito} (${departamento})` : distrito;
   }
 
-  private cargarZonas(meses: number): void {
+  private cargarZonas(meses: number): Subscription {
     this.loadingZonas.set(true);
     this.errorZonas.set(false);
-    this.service.obtenerZonas(meses).subscribe({
+    return this.service.obtenerZonas(meses).subscribe({
       next: (res) => {
         this.zonas.set(res.data ?? null);
         this.loadingZonas.set(false);
@@ -84,10 +89,10 @@ export class AnalisisZonas {
     });
   }
 
-  private cargarPicos(filtros: AnalisisFiltros): void {
+  private cargarPicos(filtros: AnalisisFiltros): Subscription {
     this.loadingPicos.set(true);
     this.errorPicos.set(false);
-    this.service.listarPicos(filtros).subscribe({
+    return this.service.listarPicos(filtros).subscribe({
       next: (res) => {
         this.picos.set(res.data ?? []);
         this.loadingPicos.set(false);

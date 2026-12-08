@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
@@ -30,9 +31,12 @@ export class AnalisisFuentes {
   readonly senales = SENALES;
 
   constructor() {
-    effect(() => {
+    // `onCleanup` cancela la request anterior: si se aplican dos períodos
+    // seguidos y la primera respuesta llega última, no pisa a la nueva.
+    effect((onCleanup) => {
       const filtros = this.filtros();
-      untracked(() => this.cargar(filtros));
+      const suscripcion = untracked(() => this.cargar(filtros));
+      onCleanup(() => suscripcion.unsubscribe());
     });
   }
 
@@ -48,10 +52,10 @@ export class AnalisisFuentes {
     return valor == null ? '—' : valor.toFixed(2);
   }
 
-  private cargar(filtros: AnalisisFiltros): void {
+  private cargar(filtros: AnalisisFiltros): Subscription {
     this.loading.set(true);
     this.error.set(false);
-    this.service.obtenerFuentes(filtros).subscribe({
+    return this.service.obtenerFuentes(filtros).subscribe({
       next: (res) => {
         this.datos.set(res.data ?? null);
         this.loading.set(false);

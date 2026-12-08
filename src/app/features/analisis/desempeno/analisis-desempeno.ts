@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { CardModule } from 'primeng/card';
 import { ChartModule } from 'primeng/chart';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -96,9 +97,12 @@ export class AnalisisDesempeno {
   });
 
   constructor() {
-    effect(() => {
+    // `onCleanup` cancela la request anterior: si se aplican dos períodos
+    // seguidos y la primera respuesta llega última, no pisa a la nueva.
+    effect((onCleanup) => {
       const filtros = this.filtros();
-      untracked(() => this.cargar(filtros));
+      const suscripcion = untracked(() => this.cargar(filtros));
+      onCleanup(() => suscripcion.unsubscribe());
     });
   }
 
@@ -122,10 +126,10 @@ export class AnalisisDesempeno {
     return resultadoVerificacionSeveridad(resultado as ResultadoVerificacion);
   }
 
-  private cargar(filtros: AnalisisFiltros): void {
+  private cargar(filtros: AnalisisFiltros): Subscription {
     this.loading.set(true);
     this.error.set(false);
-    this.service.obtenerDesempeno(filtros).subscribe({
+    return this.service.obtenerDesempeno(filtros).subscribe({
       next: (res) => {
         this.datos.set(res.data ?? null);
         this.loading.set(false);
