@@ -9,13 +9,25 @@ import { ImageModule } from 'primeng/image';
 import { MessageModule } from 'primeng/message';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { SkeletonModule } from 'primeng/skeleton';
+import { TagModule } from 'primeng/tag';
 import { ReportesAdminService } from '../../../core/services/reportes-admin.service';
 import { ApiResponse } from '../../../core/models/api-response.model';
-import { Canal, ReporteDetalle as ReporteDetalleModel } from '../../../core/models/reporte.model';
+import { CategoriaJmp, Canal, ReporteDetalle as ReporteDetalleModel } from '../../../core/models/reporte.model';
 import { NivelTag } from '../../../shared/nivel-tag/nivel-tag';
 import { EstadoAnalisisTag } from '../../../shared/estado-analisis-tag/estado-analisis-tag';
 import { LeafletMap, PuntoMapa } from '../../../shared/leaflet-map/leaflet-map';
 import { canalIcono, canalLabel, ubicacionResumen, urlFoto } from '../../../shared/etiquetas/reporte-etiquetas';
+
+/**
+ * Color del tag de la categoría JMP. Solo presentación: la clasificación la hace
+ * el backend (`shared/fuente-agua.ts`).
+ */
+const SEVERIDAD_JMP: Record<CategoriaJmp, 'success' | 'warn' | 'info' | 'secondary'> = {
+  MEJORADA: 'success',
+  NO_MEJORADA: 'warn',
+  ENVASADA: 'info',
+  DESCONOCIDA: 'secondary'
+};
 
 interface FactorFila {
   clave: string;
@@ -35,6 +47,7 @@ interface FactorFila {
     MessageModule,
     ProgressBarModule,
     SkeletonModule,
+    TagModule,
     NivelTag,
     EstadoAnalisisTag,
     LeafletMap
@@ -43,6 +56,8 @@ interface FactorFila {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ReporteDetalle {
+  readonly severidadJmp = SEVERIDAD_JMP;
+
   private readonly service = inject(ReportesAdminService);
   private readonly messageService = inject(MessageService);
   private readonly route = inject(ActivatedRoute);

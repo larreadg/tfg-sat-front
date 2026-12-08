@@ -201,6 +201,16 @@
                   styleClass="w-full"
                 />
               </div>
+              <div class="col-12 field mb-0">
+                <label class="block text-sm font-medium mb-2">Aclaración (opcional)</label>
+                <input
+                  pInputText
+                  [(ngModel)]="p.ayuda"
+                  maxlength="300"
+                  class="w-full"
+                  placeholder="Se muestra debajo de la pregunta, en la web y en el bot"
+                />
+              </div>
             </div>
 
             <div class="flex flex-column gap-2">

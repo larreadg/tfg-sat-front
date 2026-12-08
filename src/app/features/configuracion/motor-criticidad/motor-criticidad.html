@@ -425,7 +425,13 @@
                       (onClick)="abrirDialogoPregunta(factor)"
                     />
                   }
-                  <label [for]="'modo-' + factor" class="text-sm text-color-secondary">Cómo se combinan</label>
+                  <label
+                    [for]="'modo-' + factor"
+                    class="text-sm text-color-secondary"
+                    pTooltip="Suma: los puntajes de las preguntas se acumulan. Más alto: el factor toma la señal más grave, así varias señales leves no igualan a una grave. Promedio: la media de las preguntas respondidas."
+                    tooltipPosition="top"
+                    >Cómo se combinan <i class="pi pi-info-circle text-xs"></i
+                  ></label>
                   <!-- `appendTo="body"`: montado en línea, el panel del select se abría
                        dentro del contenedor del acordeón y le generaba scroll horizontal
                        a toda la página. El ancho fijo (`modo-factor`) es para que el
@@ -525,6 +531,39 @@
                         [editable]="puedeEditar"
                         (quitar)="quitarOpcionDeRegla(indice, $event)"
                       />
+
+                      <!-- Justificación y fuente (D5 del plan de comentarios de expertas):
+                           el motor no las lee, pero viajan con la versión para que cada
+                           puntaje se pueda defender con su referencia. -->
+                      <div class="grid formgrid mt-3">
+                        <div class="col-12 field mb-2">
+                          <label [for]="'regla-justificacion-' + indice" class="block text-sm font-medium mb-2">
+                            Por qué estos puntajes
+                          </label>
+                          <textarea
+                            pTextarea
+                            [id]="'regla-justificacion-' + indice"
+                            formControlName="justificacion"
+                            rows="2"
+                            maxlength="1000"
+                            [autoResize]="true"
+                            [fluid]="true"
+                            [readonly]="!puedeEditar"
+                          ></textarea>
+                        </div>
+                        <div class="col-12 field mb-0">
+                          <label [for]="'regla-fuente-' + indice" class="block text-sm font-medium mb-2">Fuente</label>
+                          <input
+                            pInputText
+                            [id]="'regla-fuente-' + indice"
+                            formControlName="fuente"
+                            maxlength="500"
+                            class="w-full"
+                            placeholder="Por ejemplo: OMS GDWQ 4.ª ed., cap. 10"
+                            [readonly]="!puedeEditar"
+                          />
+                        </div>
+                      </div>
                     </p-panel>
                   </div>
                 } @empty {
@@ -751,6 +790,32 @@
                       [disabled]="!puedeEditar"
                     />
                     <small class="text-color-secondary">{{ limitesValor($index).ayuda }}</small>
+                  </div>
+                  <div class="col-12 md:col-6 field">
+                    <label [for]="'regla-especial-justificacion-' + $index" class="block text-sm font-medium mb-2">
+                      Por qué esta regla
+                    </label>
+                    <textarea
+                      pTextarea
+                      [id]="'regla-especial-justificacion-' + $index"
+                      formControlName="justificacion"
+                      rows="2"
+                      maxlength="1000"
+                      [autoResize]="true"
+                      [fluid]="true"
+                      [readonly]="!puedeEditar"
+                    ></textarea>
+                  </div>
+                  <div class="col-12 md:col-6 field">
+                    <label [for]="'regla-especial-fuente-' + $index" class="block text-sm font-medium mb-2">Fuente</label>
+                    <input
+                      pInputText
+                      [id]="'regla-especial-fuente-' + $index"
+                      formControlName="fuente"
+                      maxlength="500"
+                      class="w-full"
+                      [readonly]="!puedeEditar"
+                    />
                   </div>
                 </div>
               </div>

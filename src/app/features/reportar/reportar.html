@@ -5,11 +5,12 @@
         <img src="logo1.webp" [alt]="appName" style="width: 2.5rem; height: auto" />
         <span class="text-xl font-bold">{{ appName }}</span>
       </div>
-      <h1 class="text-2xl font-semibold m-0">Reportar agua contaminada</h1>
+      <h1 class="text-2xl font-semibold m-0">Reportar un problema con el agua</h1>
       <p class="text-color-secondary m-0" style="max-width: 32rem">
         Seguí estos pasos para enviarnos tu reporte. Primero necesitamos validar tu identidad con tu número de
         teléfono.
       </p>
+      <p class="text-sm text-color-secondary m-0" style="max-width: 32rem">{{ textoAlcance }}</p>
     </div>
 
     @if (ubicacionEstado() !== 'concedida') {
@@ -19,7 +20,7 @@
           <h3 class="m-0">Necesitamos tu ubicación</h3>
           <p class="text-color-secondary m-0" style="max-width: 28rem">
             Para continuar con el reporte es obligatorio permitir que el sitio acceda a tu ubicación. Esto le
-            permite al analista identificar dónde podría estar el agua contaminada.
+            permite al analista ubicar el agua que estás reportando.
           </p>
           @if (ubicacionEstado() === 'error') {
             <p-message severity="error" size="small" variant="simple">{{ ubicacionErrorMsg() }}</p-message>
@@ -162,8 +163,18 @@
                     </div>
 
                     @for (pregunta of datosEncuesta.preguntas; track pregunta.id) {
+                      @if (pregunta.id === preguntaConAviso()) {
+                        <div class="col-12">
+                          <p-message severity="warn" icon="pi pi-exclamation-triangle">{{ mensajeSeguridad }}</p-message>
+                        </div>
+                      }
                       <div class="col-12 flex flex-column gap-3">
-                        <label class="font-medium">{{ pregunta.texto }}</label>
+                        <div class="flex flex-column gap-1">
+                          <label class="font-medium">{{ pregunta.texto }}</label>
+                          @if (pregunta.ayuda) {
+                            <small class="text-color-secondary">{{ pregunta.ayuda }}</small>
+                          }
+                        </div>
 
                         @if (pregunta.tipo === 'ELECCION_UNICA') {
                           <div class="flex flex-column gap-2">
@@ -224,6 +235,24 @@
                       </div>
                     }
 
+                    <div class="col-12 flex flex-column gap-2">
+                      <label for="descripcion" class="font-medium">¿Querés agregar algo más? (opcional)</label>
+                      <small class="text-color-secondary">
+                        Por ejemplo, si hay obras o una rotura de caño cerca, o desde cuándo pasa.
+                      </small>
+                      <textarea
+                        pTextarea
+                        id="descripcion"
+                        rows="3"
+                        [maxlength]="descripcionMax"
+                        [autoResize]="true"
+                        [fluid]="true"
+                        [ngModel]="descripcion()"
+                        (ngModelChange)="descripcion.set($event)"
+                      ></textarea>
+                      <small class="text-color-secondary text-right">{{ descripcion().length }} / {{ descripcionMax }}</small>
+                    </div>
+
                     <div class="col-12 pt-2">
                       <p-button
                         label="Siguiente"
@@ -254,6 +283,9 @@
                       <h3 class="text-xl font-semibold m-0">Recibimos tu reporte</h3>
                       <p class="text-color-secondary line-height-3 m-0" style="max-width: 28rem">
                         Un analista lo va a revisar. Si detectamos algo importante, te vamos a contactar por teléfono.
+                      </p>
+                      <p class="text-sm text-color-secondary line-height-3 m-0" style="max-width: 28rem">
+                        {{ textoAlcance }}
                       </p>
                     </div>
 
@@ -302,6 +334,12 @@
                           <div class="flex flex-column gap-1 py-2 border-bottom-1 surface-border">
                             <dt class="text-sm text-color-secondary">{{ fila.pregunta }}</dt>
                             <dd class="font-medium m-0">{{ fila.respuesta }}</dd>
+                          </div>
+                        }
+                        @if (descripcion().trim()) {
+                          <div class="flex flex-column gap-1 py-2 border-bottom-1 surface-border">
+                            <dt class="text-sm text-color-secondary">Comentario</dt>
+                            <dd class="font-medium m-0 white-space-normal">{{ descripcion().trim() }}</dd>
                           </div>
                         }
                         <div class="flex flex-column gap-1 py-2 border-bottom-1 surface-border">

@@ -104,8 +104,18 @@
           <!-- Respuestas del cuestionario -->
           <p-card>
             <ng-template #title>
-              <span class="text-base font-semibold">Cuestionario</span>
+              <div class="flex align-items-center justify-content-between gap-2 flex-wrap">
+                <span class="text-base font-semibold">Cuestionario</span>
+                <span class="text-sm text-color-secondary font-normal">Versión {{ r.encuestaVersion }}</span>
+              </div>
             </ng-template>
+            @if (r.fuente; as fuente) {
+              <div class="flex align-items-center gap-2 flex-wrap mb-3">
+                <span class="text-sm text-color-secondary">Fuente del agua:</span>
+                <p-tag [value]="fuente.categoriaEtiqueta" [severity]="severidadJmp[fuente.categoriaJmp]" />
+                <p-tag [value]="fuente.tipoSistemaEtiqueta" severity="secondary" />
+              </div>
+            }
             @if (r.respuestas.length === 0) {
               <span class="text-sm text-color-secondary">Sin respuestas registradas.</span>
             } @else {
@@ -122,6 +132,14 @@
                     } @else {
                       <span class="text-sm">—</span>
                     }
+                  </div>
+                }
+                <!-- Preguntas que la versión activa tiene y este reporte no: se respondió con
+                     una versión anterior. "Sin dato" no es lo mismo que "No". -->
+                @for (pregunta of r.preguntasSinDato; track pregunta) {
+                  <div class="flex flex-column gap-1 pb-3 border-bottom-1 surface-border">
+                    <span class="text-sm text-color-secondary">{{ pregunta }}</span>
+                    <span class="text-sm text-color-secondary font-italic">Sin dato (versión anterior del cuestionario)</span>
                   </div>
                 }
               </div>
@@ -225,7 +243,7 @@
                   <app-estado-analisis-tag [estado]="ev.estado" />
                   @if (ev.riesgoScore != null) {
                     <span class="text-sm text-color-secondary">
-                      Riesgo IA <span class="font-medium text-color">{{ ev.riesgoScore | number: '1.0-1' }}</span> / 5
+                      Prioridad IA <span class="font-medium text-color">{{ ev.riesgoScore | number: '1.0-1' }}</span> / 5
                     </span>
                   }
                 </div>

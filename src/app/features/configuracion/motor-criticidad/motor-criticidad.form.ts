@@ -37,8 +37,8 @@ export interface TramoFinito {
 
 /** Etiquetas de los factores que las reglas pueden alimentar. */
 export const ETIQUETA_FACTOR: Record<FactorCuestionario, string> = {
-  f2: 'F2 · Indicadores visibles del agua',
-  f3: 'F3 · Síntomas y antigüedad',
+  f2: 'F2 · Señales del agua (aspecto, olor y sabor)',
+  f3: 'F3 · Contexto y salud (antigüedad, servicio y malestar)',
   // F5 existe en el modelo pero todavía no tiene fuente de datos propia; se puede
   // alimentar con preguntas como cualquier otro factor.
   f5: 'F5 · Sin uso por ahora'
@@ -52,9 +52,25 @@ export const ETIQUETA_EFECTO: Record<EfectoReglaEspecial, string> = {
 
 export const ETIQUETA_MODO: Record<string, string> = {
   suma: 'Suma los puntajes',
-  max: 'Toma el puntaje más alto',
+  max: 'Toma el puntaje más alto (la señal más grave)',
   promedio: 'Promedia las preguntas respondidas'
 };
+
+/**
+ * Justificación y fuente de una regla, listas para mandar: vacías no viajan
+ * (el backend las guarda como ausentes, igual que en las versiones viejas).
+ */
+export function documentacion(regla: { justificacion?: string; fuente?: string }): {
+  justificacion?: string;
+  fuente?: string;
+} {
+  const justificacion = regla.justificacion?.trim();
+  const fuente = regla.fuente?.trim();
+  return {
+    ...(justificacion ? { justificacion } : {}),
+    ...(fuente ? { fuente } : {})
+  };
+}
 
 // --- Lectura de la encuesta activa ---
 
@@ -547,7 +563,8 @@ function puntajesComparables(puntajes: PuntajesConfig): unknown {
         factor: regla.factor,
         // `peso` ausente y `peso: 1` son lo mismo para el motor.
         peso: regla.peso ?? 1,
-        opciones: regla.opciones
+        opciones: regla.opciones,
+        ...documentacion(regla)
       }))
       .sort((a, b) => `${a.factor}:${a.preguntaCodigo}`.localeCompare(`${b.factor}:${b.preguntaCodigo}`)),
     reglasEspeciales: [...(puntajes.reglasEspeciales ?? [])]
@@ -556,7 +573,8 @@ function puntajesComparables(puntajes: PuntajesConfig): unknown {
         preguntaCodigo: regla.preguntaCodigo,
         opcionCodigos: [...regla.opcionCodigos].sort(),
         efecto: regla.efecto,
-        valor: regla.valor
+        valor: regla.valor,
+        ...documentacion(regla)
       }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre))
   };

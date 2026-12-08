@@ -32,6 +32,8 @@ interface PreguntaBorrador {
   texto: string;
   /** Ver `OpcionBorrador.codigo`: es lo que preserva la referencia del motor. */
   codigo?: string;
+  /** Aclaración que ve el ciudadano debajo de la pregunta. Vacía = sin aclaración. */
+  ayuda: string;
   tipo: Exclude<TipoPregunta, 'FOTO'>;
   opciones: OpcionBorrador[];
   /** Heredado del origen: la configuración activa del motor puntúa esta pregunta. */
@@ -157,6 +159,7 @@ export class EncuestaEditor {
               {
                 clave: this.siguienteClave++,
                 texto: '',
+                ayuda: '',
                 tipo: 'ELECCION_UNICA' as const,
                 opciones: [{ texto: '' }, { texto: '' }],
                 usadaEnCriticidad: false,
@@ -238,6 +241,7 @@ export class EncuestaEditor {
     const preguntas: PreguntaInput[] = borrador.preguntas.map((p, indice) => ({
       texto: p.texto.trim(),
       codigo: p.codigo,
+      ayuda: p.ayuda.trim() || null,
       tipo: p.tipo,
       orden: indice,
       opciones: p.opciones
@@ -332,6 +336,7 @@ export class EncuestaEditor {
               clave: this.siguienteClave++,
               texto: p.texto,
               codigo: p.codigo ?? undefined,
+              ayuda: p.ayuda ?? '',
               tipo: p.tipo as Exclude<TipoPregunta, 'FOTO'>,
               opciones: p.opciones.map((o) => ({ texto: o.texto, codigo: o.codigo ?? undefined })),
               usadaEnCriticidad: p.usadaEnCriticidad,

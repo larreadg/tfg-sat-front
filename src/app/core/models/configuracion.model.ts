@@ -91,6 +91,10 @@ export interface ReglaPuntaje {
   peso?: number;
   /** `codigo` de la opción -> puntaje 0-5. */
   opciones: Record<string, number>;
+  /** Por qué esos puntajes. El motor no lo lee: documenta la versión. */
+  justificacion?: string;
+  /** Referencia bibliográfica o normativa que respalda la regla. */
+  fuente?: string;
 }
 
 /**
@@ -112,6 +116,8 @@ export interface ReglaEspecial {
   efecto: EfectoReglaEspecial;
   /** `nivelMinimo`: un nivel 0-3. `sumarCriticidad`: puntos 0-5. */
   valor: number;
+  justificacion?: string;
+  fuente?: string;
 }
 
 export interface PuntajesConfig {

@@ -11,6 +11,7 @@ import { MessageModule } from 'primeng/message';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { StepperModule } from 'primeng/stepper';
+import { TextareaModule } from 'primeng/textarea';
 import { FotoSelector } from './foto-selector/foto-selector';
 import { ReporteCiudadanoService } from '../../core/services/reporte-ciudadano.service';
 import { ApiResponse } from '../../core/models/api-response.model';
@@ -19,6 +20,29 @@ import { environment } from '../../../environments/environment';
 import { Turnstile } from '../../shared/turnstile/turnstile';
 
 const RESEND_COOLDOWN_SECONDS = 30;
+
+/** Tope de la descripción libre (el mismo que valida el backend). */
+export const DESCRIPCION_MAX = 1000;
+
+/**
+ * Mensaje de seguridad del ERS §6.2, textual. Va antes de la primera pregunta
+ * sensorial (P-04 en adelante): nunca se induce a probar, oler ni tocar el agua.
+ */
+export const MENSAJE_SEGURIDAD =
+  'Este reporte es preventivo. No pruebe el agua, no la huela directamente, no la toque ni se exponga ' +
+  'para completar el formulario. Responda únicamente según lo que pueda observar de manera segura. ' +
+  'Si existe riesgo inmediato para personas o animales, comuníquese con la autoridad correspondiente.';
+
+/** Alcance del reporte (RNF-14): una señal preliminar, no una medición. */
+export const TEXTO_ALCANCE =
+  'Tu reporte es una señal preliminar para que el equipo lo revise: no reemplaza un análisis de laboratorio.';
+
+/**
+ * Códigos de las preguntas sensoriales. El aviso de seguridad se ubica antes de la
+ * PRIMERA de ellas que traiga la versión activa, por código y no por posición: así
+ * sigue en su lugar aunque otra versión cambie el orden de las preguntas.
+ */
+const CODIGOS_SENSORIALES = new Set(['AGUA_COLOR', 'AGUA_PARTICULAS', 'AGUA_OLOR', 'AGUA_SABOR']);
 const TELEFONO_PATTERN = /^09\d{8}$/;
 const CODIGO_PAIS = '595';
 
@@ -75,6 +99,7 @@ interface Ubicacion {
     ProgressBarModule,
     RadioButtonModule,
     StepperModule,
+    TextareaModule,
     Turnstile
   ],
   templateUrl: './reportar.html',
@@ -118,6 +143,19 @@ export class Reportar {
   readonly encuestaError = signal<string | null>(null);
   readonly intentoAvanzarEncuesta = signal(false);
   readonly fotos = signal<File[]>([]);
+  /** Descripción libre y opcional (`Reporte.descripcion`). */
+  readonly descripcion = signal('');
+  readonly descripcionMax = DESCRIPCION_MAX;
+  readonly mensajeSeguridad = MENSAJE_SEGURIDAD;
+  readonly textoAlcance = TEXTO_ALCANCE;
+
+  /** Pregunta antes de la cual va el aviso de seguridad, o `null` si la versión no tiene sensoriales. */
+  readonly preguntaConAviso = computed<number | null>(() => {
+    const primera = this.encuesta()?.preguntas.find(
+      (pregunta) => pregunta.codigo !== null && CODIGOS_SENSORIALES.has(pregunta.codigo)
+    );
+    return primera?.id ?? null;
+  });
 
   /** Fotos exigidas por la versión activa (defaults hasta que carga la encuesta). */
   readonly fotosMin = computed(() => this.encuesta()?.fotosMin ?? 1);
@@ -475,7 +513,9 @@ export class Reportar {
       return;
     }
 
-    this.reporteCiudadanoService.enviarReporte(respuestas, this.fotos(), ubicacion, tokenAntiBot).subscribe({
+    this.reporteCiudadanoService
+      .enviarReporte(respuestas, this.fotos(), ubicacion, tokenAntiBot, this.descripcion())
+      .subscribe({
       next: (res) => this.codigoReporte.set(res.data?.codigoPublico ?? ''),
       error: (error: HttpErrorResponse) => {
         if (error.status === 409) {
@@ -554,6 +594,7 @@ export class Reportar {
     this.respuestaUnicaSignal.set({});
     this.respuestasMultipleSignal.set({});
     this.fotos.set([]);
+    this.descripcion.set('');
     this.intentoAvanzarEncuesta.set(false);
     this.turnstileTelefono.set(null);
     this.turnstileEnvio.set(null);

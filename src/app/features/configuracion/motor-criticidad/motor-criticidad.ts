@@ -10,6 +10,7 @@ import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
 import { MessageModule } from 'primeng/message';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { DialogModule } from 'primeng/dialog';
@@ -55,6 +56,7 @@ import {
   ETIQUETA_FACTOR,
   ETIQUETA_MODO,
   FilaOpcion,
+  documentacion,
   filasDeRegla,
   filasNuevas,
   opcionesDe,
@@ -111,6 +113,7 @@ interface OpcionSelect {
     SkeletonModule,
     TableModule,
     TagModule,
+    TextareaModule,
     ToggleSwitchModule,
     ToolbarModule,
     TooltipModule,
@@ -860,7 +863,9 @@ export class MotorCriticidad {
       preguntaCodigo: [regla.preguntaCodigo, [Validators.required]],
       opcionCodigos: [regla.opcionCodigos, [Validators.required]],
       efecto: [regla.efecto, [Validators.required]],
-      valor: [regla.valor, [Validators.required, Validators.min(0), Validators.max(5)]]
+      valor: [regla.valor, [Validators.required, Validators.min(0), Validators.max(5)]],
+      justificacion: [regla.justificacion ?? '', [Validators.maxLength(1000)]],
+      fuente: [regla.fuente ?? '', [Validators.maxLength(500)]]
     });
   }
 
@@ -880,6 +885,8 @@ export class MotorCriticidad {
       preguntaCodigo: [regla.preguntaCodigo, [Validators.required]],
       factor: [regla.factor, [Validators.required]],
       peso: [regla.peso ?? 1, [Validators.required, Validators.min(0.01), Validators.max(10)]],
+      justificacion: [regla.justificacion ?? '', [Validators.maxLength(1000)]],
+      fuente: [regla.fuente ?? '', [Validators.maxLength(500)]],
       opciones: this.fb.array(filas.map((fila) => this.grupoOpcion(fila)))
     });
   }
@@ -941,12 +948,15 @@ export class MotorCriticidad {
       preguntaCodigo: string;
       factor: FactorCuestionario;
       peso: number;
+      justificacion: string;
+      fuente: string;
       opciones: FilaOpcion[];
     }[]).map((regla) => ({
       preguntaCodigo: regla.preguntaCodigo,
       factor: regla.factor,
       peso: Number(regla.peso),
-      opciones: aRecord(regla.opciones)
+      opciones: aRecord(regla.opciones),
+      ...documentacion(regla)
     }));
 
     // Una regla a medio completar (sin pregunta o sin respuestas elegidas) no se
@@ -958,7 +968,8 @@ export class MotorCriticidad {
         preguntaCodigo: regla.preguntaCodigo,
         opcionCodigos: regla.opcionCodigos,
         efecto: regla.efecto,
-        valor: Number(regla.valor)
+        valor: Number(regla.valor),
+        ...documentacion(regla)
       }));
 
     return {

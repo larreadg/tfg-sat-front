@@ -23,6 +23,8 @@ export interface PreguntaAdmin {
   texto: string;
   /** Identidad estable de la pregunta (`AGUA_COLOR`). Ver `PreguntaOpcionAdmin.codigo`. */
   codigo: string | null;
+  /** Aclaración que ve el ciudadano debajo de la pregunta (web y bot), o `null`. */
+  ayuda: string | null;
   tipo: TipoPregunta;
   activo: boolean;
   orden: number;
@@ -60,6 +62,8 @@ export interface PreguntaInput {
   texto: string;
   /** Si no se manda, el backend lo deriva del texto. Al clonar se hereda. */
   codigo?: string;
+  /** Vacío o `null` = sin aclaración. */
+  ayuda?: string | null;
   tipo: TipoPregunta;
   orden?: number;
   opciones: { texto: string; codigo?: string; orden?: number }[];
@@ -69,6 +73,8 @@ export interface ActualizarPreguntaInput {
   texto?: string;
   /** Solo cambia si se manda explícitamente: editar el texto no toca el código. */
   codigo?: string;
+  /** `undefined` no la toca; `null` o vacío la borra. */
+  ayuda?: string | null;
   tipo?: TipoPregunta;
   activo?: boolean;
   opciones?: { texto: string; codigo?: string; orden?: number }[];

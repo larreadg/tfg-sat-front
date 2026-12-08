@@ -104,10 +104,15 @@ export class ReporteCiudadanoService {
     respuestas: RespuestaEnvio[],
     fotos: File[],
     ubicacion: { latitud: number; longitud: number },
-    turnstileToken: string
+    turnstileToken: string,
+    descripcion = ''
   ): Observable<ApiResponse<EnviarReporteResponseData>> {
     const formData = new FormData();
     formData.append('respuestas', JSON.stringify(respuestas));
+    // Opcional: si viene vacía no se manda, y el backend guarda `null`.
+    if (descripcion.trim()) {
+      formData.append('descripcion', descripcion.trim());
+    }
     formData.append('turnstileToken', turnstileToken);
     formData.append('latitud', String(ubicacion.latitud));
     formData.append('longitud', String(ubicacion.longitud));

@@ -52,9 +52,23 @@ export interface ReporteListItem {
 
 export interface ReporteRespuesta {
   preguntaId: number;
+  preguntaCodigo: string | null;
   pregunta: string;
   tipo: string;
   opciones: string[];
+  opcionCodigos: (string | null)[];
+}
+
+export type CategoriaJmp = 'MEJORADA' | 'NO_MEJORADA' | 'ENVASADA' | 'DESCONOCIDA';
+export type TipoSistemaAgua = 'RED' | 'POZO' | 'SUPERFICIAL' | 'ENVASADA' | 'DESCONOCIDO';
+
+/** Fuente del agua clasificada por el backend según la escalera del JMP. */
+export interface ReporteFuente {
+  opcionCodigo: string | null;
+  categoriaJmp: CategoriaJmp;
+  categoriaEtiqueta: string;
+  tipoSistema: TipoSistemaAgua;
+  tipoSistemaEtiqueta: string;
 }
 
 export interface ReporteFoto {
@@ -102,6 +116,12 @@ export interface ReporteDetalle {
   /** Solo presente si el solicitante tiene `usuario_ciudadano.ver` (ADMIN). */
   telefono?: string;
   respuestas: ReporteRespuesta[];
+  /** `null` si el reporte no respondió la pregunta de fuente. */
+  fuente: ReporteFuente | null;
+  /** Versión del cuestionario con la que se respondió. */
+  encuestaVersion: number;
+  /** Preguntas de la versión activa que este reporte no tiene (se respondió con una anterior). */
+  preguntasSinDato: string[];
   fotos: ReporteFoto[];
   evaluacion: ReporteEvaluacion | null;
   desglose: ReporteDesglose | null;
