@@ -57,7 +57,8 @@ const CATALOGO: CatalogoWebhooks = {
     }
   ],
   estadosAlerta: ['NUEVA', 'EN_REVISION', 'DERIVADA', 'CERRADA', 'DESCARTADA'],
-  etiquetasNivel: { '0': 'Informativo', '1': 'Bajo', '2': 'Medio', '3': 'Alto' }
+  etiquetasNivel: { '0': 'Informativo', '1': 'Bajo', '2': 'Medio', '3': 'Alto' },
+  organismos: [{ id: 1, nombre: 'Ente Regulador de Servicios Sanitarios', sigla: 'ERSSAN', activo: true }]
 };
 
 /** Host que reproduce cómo la pantalla real usa el formulario. */

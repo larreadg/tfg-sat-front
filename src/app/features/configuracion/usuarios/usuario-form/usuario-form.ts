@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -7,10 +8,12 @@ import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { PasswordModule } from 'primeng/password';
+import { SelectModule } from 'primeng/select';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { UsuariosAdminService } from '../../../../core/services/usuarios-admin.service';
 import { ApiResponse } from '../../../../core/models/api-response.model';
 import { RolItem } from '../../../../core/models/rol.model';
+import { Organismo } from '../../../../core/models/organismo.model';
 import {
   ActualizarUsuarioInput,
   CrearUsuarioInput,
@@ -37,6 +40,7 @@ const LARGO_MINIMO_CONTRASENA = 8;
     MessageModule,
     MultiSelectModule,
     PasswordModule,
+    SelectModule,
     ToggleSwitchModule
   ],
   templateUrl: './usuario-form.html',
@@ -51,6 +55,8 @@ export class UsuarioForm {
   /** `null` = alta. */
   readonly usuario = input<UsuarioAdminItem | null>(null);
   readonly roles = input<RolItem[]>([]);
+  /** Organismos para el selector. Vacío si quien edita no tiene `organismo.ver`. */
+  readonly organismos = input<Organismo[]>([]);
 
   readonly guardado = output<void>();
 
@@ -72,7 +78,29 @@ export class UsuarioForm {
     telefono: ['', [Validators.required]],
     contrasena: ['', [Validators.required, Validators.minLength(LARGO_MINIMO_CONTRASENA)]],
     activo: [true],
-    rolIds: [[] as number[]]
+    rolIds: [[] as number[]],
+    organismoId: [null as number | null]
+  });
+
+  private readonly rolIdsSeleccionados = toSignal(this.form.controls['rolIds'].valueChanges, {
+    initialValue: [] as number[]
+  });
+
+  /**
+   * El back exige organismo a quien tiene el rol ORGANISMO (sin eso no se sabe qué
+   * alertas le tocan). Acá solo se avisa antes de mandar.
+   */
+  readonly requiereOrganismo = computed(() => {
+    const ids = new Set(this.rolIdsSeleccionados() ?? []);
+    return this.roles().some((rol) => ids.has(rol.id) && rol.nombre === 'ORGANISMO');
+  });
+
+  /** Activos, más el que ya tiene asignado aunque se haya desactivado después. */
+  readonly organismosOpciones = computed(() => {
+    const actual = this.usuario()?.organismo?.id ?? null;
+    return this.organismos()
+      .filter((o) => o.activo || o.id === actual)
+      .map((o) => ({ label: `${o.sigla} — ${o.nombre}`, value: o.id }));
   });
 
   readonly largoMinimoContrasena = LARGO_MINIMO_CONTRASENA;
@@ -101,6 +129,10 @@ export class UsuarioForm {
   guardar(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      return;
+    }
+    if (this.requiereOrganismo() && this.form.controls['organismoId'].value == null) {
+      this.errorServidor.set('Un usuario con el rol ORGANISMO tiene que tener un organismo asignado.');
       return;
     }
 
@@ -146,7 +178,8 @@ export class UsuarioForm {
         apellidos: valor.apellidos.trim(),
         documento: valor.documento.trim()
       },
-      rolIds: valor.rolIds
+      rolIds: valor.rolIds,
+      organismoId: valor.organismoId ?? null
     };
   }
 
@@ -157,7 +190,8 @@ export class UsuarioForm {
       correoElectronico: valor.correoElectronico.trim(),
       telefono: valor.telefono.trim(),
       activo: valor.activo,
-      rolIds: valor.rolIds
+      rolIds: valor.rolIds,
+      organismoId: valor.organismoId ?? null
     };
 
     if (valor.contrasena) {
@@ -179,7 +213,8 @@ export class UsuarioForm {
         telefono: usuario.telefono,
         contrasena: '',
         activo: usuario.activo,
-        rolIds: usuario.roles.map((rol) => rol.id)
+        rolIds: usuario.roles.map((rol) => rol.id),
+        organismoId: usuario.organismo?.id ?? null
       });
       // En edición la contraseña es opcional, pero si se escribe algo tiene que
       // cumplir el mismo mínimo que exige el backend.
@@ -193,7 +228,8 @@ export class UsuarioForm {
         telefono: '',
         contrasena: '',
         activo: true,
-        rolIds: []
+        rolIds: [],
+        organismoId: null
       });
       contrasena.setValidators([Validators.required, Validators.minLength(LARGO_MINIMO_CONTRASENA)]);
     }

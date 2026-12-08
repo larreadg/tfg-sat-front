@@ -17,6 +17,9 @@
               icon="pi pi-verified"
             />
           }
+          @if (d.organismo; as organismo) {
+            <p-tag [value]="'Derivada a ' + organismo.sigla" icon="pi pi-building" severity="info" />
+          }
         }
       </div>
 

@@ -24,6 +24,8 @@ export const RECURSO = {
   PUNTO_CRITICO: 'punto_critico',
   /** Zonas del mapa de riesgo (fuente de F5). Separado del motor de criticidad. */
   ZONA_RIESGO: 'zona_riesgo',
+  /** Organismos destinatarios (ERSSAN, DIGESA...) a los que se deriva una alerta. */
+  ORGANISMO: 'organismo',
   CONFIGURACION_CRITICIDAD: 'configuracion_criticidad',
   /** Estado operativo y canales de salida (tab Sistema). Separado del motor de criticidad. */
   CONFIGURACION_SISTEMA: 'configuracion_sistema',

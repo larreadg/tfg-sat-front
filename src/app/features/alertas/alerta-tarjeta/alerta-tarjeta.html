@@ -10,6 +10,15 @@
         <app-nivel-tag [nivel]="a.nivel" />
         <span class="text-sm font-medium white-space-nowrap">{{ textoReportes() }}</span>
       </div>
+      @if (a.organismo; as organismo) {
+        <p-tag
+          [value]="organismo.sigla"
+          icon="pi pi-building"
+          severity="info"
+          styleClass="text-xs align-self-start"
+          [pTooltip]="'Derivada a ' + organismo.nombre"
+        />
+      }
       @if (a.resultadoVerificacion; as resultado) {
         <p-tag
           [value]="resultadoLabel(resultado)"

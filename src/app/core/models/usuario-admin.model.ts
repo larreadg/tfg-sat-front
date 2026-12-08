@@ -1,3 +1,5 @@
+import { OrganismoResumen } from './organismo.model';
+
 /**
  * Modelos del ABM de usuarios del panel. Espejo de `modules/users/users.types.ts`
  * del backend (`UserDTO`, con `roles` ya aplanado).
@@ -22,6 +24,8 @@ export interface UsuarioAdminItem {
   personaId: number;
   persona: PersonaUsuario;
   roles: RolResumen[];
+  /** Si tiene uno, en Alertas solo ve las derivadas a ese organismo. */
+  organismo: OrganismoResumen | null;
   fechaCreacion: string;
   fechaActualizacion: string;
 }
@@ -34,6 +38,8 @@ export interface CrearUsuarioInput {
   activo?: boolean;
   persona: PersonaUsuario;
   rolIds?: number[];
+  /** Obligatorio si alguno de los roles es ORGANISMO. */
+  organismoId?: number | null;
 }
 
 /**
@@ -47,6 +53,8 @@ export interface ActualizarUsuarioInput {
   contrasena?: string;
   activo?: boolean;
   rolIds?: number[];
+  /** `null` lo desvincula. */
+  organismoId?: number | null;
 }
 
 export interface ListarUsuariosQuery {

@@ -10,6 +10,7 @@ import {
   EstadoAlerta,
   ResultadoVerificacion
 } from '../models/alerta.model';
+import { DerivacionSugerida } from '../models/organismo.model';
 import { environment } from '../../../environments/environment';
 
 const ALERTAS_ADMIN_URL = `${environment.apiUrl}/api/v1/admin/alertas`;
@@ -45,7 +46,8 @@ export class AlertasService {
     id: number,
     estadoNuevo: EstadoAlerta,
     observacion?: string,
-    resultadoVerificacion?: ResultadoVerificacion
+    resultadoVerificacion?: ResultadoVerificacion,
+    organismoId?: number
   ): Observable<ApiResponse<AlertaListItem>> {
     const body: CambiarEstadoAlerta = { estadoNuevo };
     if (observacion) {
@@ -54,6 +56,14 @@ export class AlertasService {
     if (resultadoVerificacion) {
       body.resultadoVerificacion = resultadoVerificacion;
     }
+    if (organismoId) {
+      body.organismoId = organismoId;
+    }
     return this.http.patch<ApiResponse<AlertaListItem>>(`${ALERTAS_ADMIN_URL}/${id}/estado`, body);
+  }
+
+  /** A qué organismo conviene derivar (preselecciona el selector del diálogo). */
+  derivacionSugerida(id: number): Observable<ApiResponse<DerivacionSugerida>> {
+    return this.http.get<ApiResponse<DerivacionSugerida>>(`${ALERTAS_ADMIN_URL}/${id}/derivacion-sugerida`);
   }
 }

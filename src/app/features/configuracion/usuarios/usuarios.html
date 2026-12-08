@@ -104,6 +104,15 @@
                 @for (rol of u.roles; track rol.id) {
                   <p-tag [value]="rol.nombre" severity="secondary" [rounded]="true" />
                 }
+                @if (u.organismo) {
+                  <p-tag
+                    [value]="u.organismo.sigla"
+                    icon="pi pi-building"
+                    severity="info"
+                    [rounded]="true"
+                    [pTooltip]="'Organismo: ' + u.organismo.nombre"
+                  />
+                }
               </div>
             } @else {
               <span class="text-color-secondary">Sin roles</span>
@@ -176,5 +185,6 @@
   [(visible)]="formVisible"
   [usuario]="usuarioEnEdicion()"
   [roles]="roles()"
+  [organismos]="organismos()"
   (guardado)="onGuardado()"
 />

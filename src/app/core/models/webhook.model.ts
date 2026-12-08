@@ -21,11 +21,13 @@ export type AccionWebhook = 'CORREO' | 'HTTP';
 export type EstadoAlerta = 'NUEVA' | 'EN_REVISION' | 'DERIVADA' | 'CERRADA' | 'DESCARTADA';
 
 /** Condiciones que una regla puede imponer. El catálogo dice cuáles aplican a cada evento. */
-export type CondicionWebhook = 'nivelMinimo' | 'estadosDestino';
+export type CondicionWebhook = 'nivelMinimo' | 'estadosDestino' | 'organismos';
 
 /** Campos que una acción necesita. El catálogo dice cuáles pide cada acción. */
 export type CampoAccion =
   | 'destinatarios'
+  /** "Mandar también al correo de contacto del organismo derivado". */
+  | 'enviarAlOrganismo'
   | 'asunto'
   | 'cuerpoCorreo'
   | 'url'
@@ -60,6 +62,8 @@ export interface CatalogoWebhooks {
   acciones: DefinicionAccion[];
   estadosAlerta: EstadoAlerta[];
   etiquetasNivel: Record<string, string>;
+  /** Para la condición `organismos` (incluye inactivos: una regla vieja puede apuntar a uno). */
+  organismos: { id: number; nombre: string; sigla: string; activo: boolean }[];
 }
 
 export interface EntregaWebhook {
@@ -117,7 +121,10 @@ export interface ReglaWebhook {
   activa: boolean;
   nivelMinimo: number | null;
   estadosDestino: EstadoAlerta[];
+  /** Vacío = cualquier organismo. */
+  organismoIds: number[];
   destinatarios: string[];
+  enviarAlOrganismo: boolean;
   asunto: string;
   /** Plantilla HTML del cuerpo del correo. Vacío = cuerpo autogenerado. */
   cuerpoCorreo: string;
@@ -145,7 +152,9 @@ export interface GuardarReglaInput {
   activa: boolean;
   nivelMinimo?: number | null;
   estadosDestino?: EstadoAlerta[];
+  organismoIds?: number[];
   destinatarios?: string;
+  enviarAlOrganismo?: boolean;
   asunto?: string;
   cuerpoCorreo?: string;
   url?: string;

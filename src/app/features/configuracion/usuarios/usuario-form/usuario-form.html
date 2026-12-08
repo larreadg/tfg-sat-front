@@ -141,6 +141,34 @@
     </div>
 
     <div class="col-12 field">
+      <label for="organismoId" class="block text-sm font-medium mb-2">
+        Organismo
+        @if (!requiereOrganismo()) {
+          <span class="text-color-secondary font-normal">(opcional)</span>
+        }
+      </label>
+      <p-select
+        inputId="organismoId"
+        formControlName="organismoId"
+        [options]="organismosOpciones()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="No pertenece a un organismo"
+        emptyMessage="No hay organismos cargados"
+        [showClear]="true"
+        [invalid]="requiereOrganismo() && form.controls['organismoId'].value == null"
+        [fluid]="true"
+        appendTo="body"
+      />
+      <small class="text-color-secondary">
+        Con un organismo, en Alertas solo ve las derivadas a ese organismo.
+        @if (requiereOrganismo()) {
+          Es obligatorio para el rol ORGANISMO.
+        }
+      </small>
+    </div>
+
+    <div class="col-12 field">
       <div class="flex align-items-center gap-3">
         <p-toggleswitch inputId="activo" formControlName="activo" />
         <label for="activo" class="text-sm font-medium">Usuario activo</label>

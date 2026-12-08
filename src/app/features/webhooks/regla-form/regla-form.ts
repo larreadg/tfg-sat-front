@@ -92,7 +92,9 @@ export class ReglaForm {
     activa: [true],
     nivelMinimo: [null as number | null],
     estadosDestino: [[] as EstadoAlerta[]],
+    organismoIds: [[] as number[]],
     destinatarios: [''],
+    enviarAlOrganismo: [false],
     asunto: [''],
     url: [''],
     /** Vacío = conservar el guardado. Nunca se precarga. */
@@ -169,6 +171,21 @@ export class ReglaForm {
     ];
   });
 
+  readonly organismoOpciones = computed(() =>
+    (this.catalogo().organismos ?? []).map((o) => ({
+      label: o.activo ? `${o.sigla} — ${o.nombre}` : `${o.sigla} — ${o.nombre} (inactivo)`,
+      value: o.id
+    }))
+  );
+
+  /**
+   * "Al organismo derivado" solo tiene sentido en un correo de un evento que sabe
+   * de organismos (hoy, el cambio de estado de una alerta).
+   */
+  readonly muestraEnviarAlOrganismo = computed(
+    () => this.camposVisibles().includes('enviarAlOrganismo') && this.condicionesVisibles().includes('organismos')
+  );
+
   readonly estadoOpciones = computed(() =>
     this.catalogo().estadosAlerta.map((estado) => ({ label: estado.replace('_', ' '), value: estado }))
   );
@@ -189,6 +206,9 @@ export class ReglaForm {
       this.limpiarCamposNoAplicables();
       this.aplicarValidadores();
     });
+
+    // Con "al organismo derivado" los destinatarios fijos pasan a ser opcionales.
+    this.form.controls.enviarAlOrganismo.valueChanges.subscribe(() => this.aplicarValidadores());
 
     // Rellena al abrir el diálogo (desde la regla, o vacío para crear).
     //
@@ -343,7 +363,9 @@ export class ReglaForm {
       activa: valores.activa,
       ...(condiciones.includes('nivelMinimo') ? { nivelMinimo: valores.nivelMinimo } : {}),
       ...(condiciones.includes('estadosDestino') ? { estadosDestino: valores.estadosDestino } : {}),
+      ...(condiciones.includes('organismos') ? { organismoIds: valores.organismoIds } : {}),
       ...(campos.includes('destinatarios') ? { destinatarios: valores.destinatarios.trim() } : {}),
+      ...(this.muestraEnviarAlOrganismo() ? { enviarAlOrganismo: valores.enviarAlOrganismo } : {}),
       ...(campos.includes('asunto') ? { asunto: valores.asunto.trim() } : {}),
       ...(campos.includes('cuerpoCorreo') ? { cuerpoCorreo: this.cuerpoCorreoLimpio(valores.cuerpoCorreo) } : {}),
       ...(campos.includes('url') ? { url: valores.url.trim() } : {}),
@@ -431,7 +453,8 @@ export class ReglaForm {
     const destinatarios = this.form.controls.destinatarios;
     const url = this.form.controls.url;
 
-    destinatarios.setValidators(campos.includes('destinatarios') ? [Validators.required] : []);
+    const alOrganismo = this.muestraEnviarAlOrganismo() && this.form.controls.enviarAlOrganismo.value;
+    destinatarios.setValidators(campos.includes('destinatarios') && !alOrganismo ? [Validators.required] : []);
     url.setValidators(campos.includes('url') ? [Validators.required] : []);
 
     destinatarios.updateValueAndValidity({ emitEvent: false });
@@ -447,12 +470,21 @@ export class ReglaForm {
     if (!condiciones.includes('estadosDestino')) {
       this.form.controls.estadosDestino.setValue([], { emitEvent: false });
     }
+    if (!condiciones.includes('organismos')) {
+      this.form.controls.organismoIds.setValue([], { emitEvent: false });
+    }
+    if (!this.muestraEnviarAlOrganismo()) {
+      this.form.controls.enviarAlOrganismo.setValue(false, { emitEvent: false });
+    }
   }
 
   private limpiarCamposNoAplicables(): void {
     const campos = this.camposVisibles();
     if (!campos.includes('destinatarios')) {
       this.form.controls.destinatarios.setValue('', { emitEvent: false });
+    }
+    if (!this.muestraEnviarAlOrganismo()) {
+      this.form.controls.enviarAlOrganismo.setValue(false, { emitEvent: false });
     }
     if (!campos.includes('asunto')) {
       this.form.controls.asunto.setValue('', { emitEvent: false });
@@ -489,7 +521,9 @@ export class ReglaForm {
       activa: regla?.activa ?? true,
       nivelMinimo: regla?.nivelMinimo ?? null,
       estadosDestino: regla?.estadosDestino ?? [],
+      organismoIds: regla?.organismoIds ?? [],
       destinatarios: regla?.destinatarios.join(', ') ?? '',
+      enviarAlOrganismo: regla?.enviarAlOrganismo ?? false,
       asunto: regla?.asunto ?? '',
       cuerpoCorreo: regla?.cuerpoCorreo ?? '',
       url: regla?.url ?? '',

@@ -21,6 +21,8 @@ import {
 } from '../../../shared/filtros-panel/filtros-resumen';
 import { AuthService } from '../../../core/services/auth.service';
 import { RolesService } from '../../../core/services/roles.service';
+import { OrganismosService } from '../../../core/services/organismos.service';
+import { Organismo } from '../../../core/models/organismo.model';
 import { UsuariosAdminService } from '../../../core/services/usuarios-admin.service';
 import { ApiResponse } from '../../../core/models/api-response.model';
 import { RolItem } from '../../../core/models/rol.model';
@@ -65,12 +67,14 @@ const TAMANO_PAGINA = 20;
 export class Usuarios {
   private readonly service = inject(UsuariosAdminService);
   private readonly rolesService = inject(RolesService);
+  private readonly organismosService = inject(OrganismosService);
   private readonly authService = inject(AuthService);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
 
   readonly usuarios = signal<UsuarioAdminItem[]>([]);
   readonly roles = signal<RolItem[]>([]);
+  readonly organismos = signal<Organismo[]>([]);
   readonly loading = signal(false);
   readonly error = signal(false);
   readonly trabajando = signal(false);
@@ -83,6 +87,8 @@ export class Usuarios {
   readonly puedeEliminar = this.authService.tienePermiso(permiso(RECURSO.USUARIO, 'eliminar'));
   /** Para poblar el multiselect de roles del formulario. */
   readonly puedeVerRoles = this.authService.tienePermiso(permiso(RECURSO.ROL, 'ver'));
+  /** Para poblar el selector de organismo del formulario. */
+  readonly puedeVerOrganismos = this.authService.tienePermiso(permiso(RECURSO.ORGANISMO, 'ver'));
 
   /** Id del usuario logueado: no puede eliminarse ni desactivarse a sí mismo. */
   readonly usuarioPropioId = computed(() => this.authService.usuarioActual()?.usuarioId ?? null);
@@ -109,6 +115,12 @@ export class Usuarios {
     this.cargar();
     if (this.puedeVerRoles) {
       this.cargarRoles();
+    }
+    if (this.puedeVerOrganismos) {
+      this.organismosService.listar().subscribe({
+        next: (res) => this.organismos.set(res.data ?? []),
+        error: () => this.organismos.set([])
+      });
     }
   }
 

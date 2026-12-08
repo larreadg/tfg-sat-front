@@ -1,0 +1,202 @@
+<p-confirmdialog />
+
+<div class="flex flex-column gap-3">
+  <div class="flex flex-wrap align-items-start justify-content-between gap-3">
+    <p class="text-color-secondary m-0 flex-1 min-w-min">
+      Organismos a los que se deriva una alerta. Al derivar, el panel sugiere uno según la fuente del agua y el
+      malestar reportado (ERSSAN, DIGESA o SENASA, por su sigla). Un usuario que pertenece a un organismo solo ve las
+      alertas derivadas a él.
+    </p>
+    @if (puedeCrear) {
+      <p-button label="Nuevo organismo" icon="pi pi-plus" [rounded]="true" (onClick)="nuevo()" />
+    }
+  </div>
+
+  @if (error()) {
+    <p-message severity="error" styleClass="w-full">
+      <div class="flex align-items-center justify-content-between gap-3 w-full">
+        <span>No se pudieron cargar los organismos.</span>
+        <p-button label="Reintentar" icon="pi pi-refresh" [text]="true" (onClick)="cargar()" />
+      </div>
+    </p-message>
+  }
+
+  <p-table [value]="loading() ? filasSkeleton : organismos()" [tableStyle]="{ 'min-width': '44rem' }">
+    <ng-template #header>
+      <tr>
+        <th style="width: 8rem">Sigla</th>
+        <th>Nombre</th>
+        <th>Correo de contacto</th>
+        <th style="width: 7rem">Usuarios</th>
+        <th style="width: 7rem">Alertas</th>
+        <th style="width: 7rem">Estado</th>
+        <th style="width: 7rem"></th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-o>
+      <tr>
+        @if (loading()) {
+          <td colspan="7"><p-skeleton height="1.5rem" /></td>
+        } @else {
+          <td class="font-semibold">{{ o.sigla }}</td>
+          <td>
+            <div class="flex flex-column gap-1">
+              <span>{{ o.nombre }}</span>
+              @if (o.descripcion) {
+                <small class="text-color-secondary">{{ o.descripcion }}</small>
+              }
+            </div>
+          </td>
+          <td>
+            @if (o.correoContacto) {
+              {{ o.correoContacto }}
+            } @else {
+              <span class="text-color-secondary">Sin correo</span>
+            }
+          </td>
+          <td>{{ o.cantidadUsuarios }}</td>
+          <td>{{ o.cantidadAlertas }}</td>
+          <td>
+            <p-tag
+              [value]="o.activo ? 'Activo' : 'Inactivo'"
+              [severity]="o.activo ? 'success' : 'secondary'"
+              [rounded]="true"
+            />
+          </td>
+          <td class="text-right white-space-nowrap">
+            @if (puedeEditar) {
+              <p-button
+                icon="pi pi-pencil"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                pTooltip="Editar"
+                (onClick)="editar(o)"
+              />
+            }
+            @if (puedeEliminar) {
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                [rounded]="true"
+                [disabled]="enUso(o)"
+                [pTooltip]="enUso(o) ? 'Tiene usuarios o alertas: desactivalo en lugar de eliminarlo' : 'Eliminar'"
+                (onClick)="eliminar(o)"
+              />
+            }
+          </td>
+        }
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="7">
+          <div class="flex flex-column align-items-center gap-2 py-4 text-color-secondary">
+            <i class="pi pi-building" style="font-size: 1.5rem"></i>
+            <span>No hay organismos cargados.</span>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<p-dialog
+  [visible]="formVisible()"
+  (visibleChange)="formVisible.set($event)"
+  [header]="titulo()"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '34rem' }"
+  [breakpoints]="{ '768px': '95vw' }"
+>
+  <form [formGroup]="form" class="grid formgrid" (ngSubmit)="guardar()">
+    @if (errorServidor(); as mensaje) {
+      <div class="col-12">
+        <p-message severity="error" styleClass="w-full">{{ mensaje }}</p-message>
+      </div>
+    }
+
+    <div class="col-12 md:col-4 field">
+      <label for="sigla" class="block text-sm font-medium mb-2">Sigla</label>
+      <input pInputText id="sigla" formControlName="sigla" placeholder="ERSSAN" [invalid]="isFieldInvalid('sigla')" [fluid]="true" />
+      @if (isFieldInvalid('sigla')) {
+        <p-message severity="error" size="small" variant="simple">2 a 20 letras, números, guion o guion bajo.</p-message>
+      }
+    </div>
+
+    <div class="col-12 md:col-8 field">
+      <label for="nombre" class="block text-sm font-medium mb-2">Nombre</label>
+      <input pInputText id="nombre" formControlName="nombre" [invalid]="isFieldInvalid('nombre')" [fluid]="true" />
+      @if (isFieldInvalid('nombre')) {
+        <p-message severity="error" size="small" variant="simple">El nombre es obligatorio.</p-message>
+      }
+    </div>
+
+    @if (enEdicion(); as actual) {
+      @if (form.controls.sigla.value.trim().toUpperCase() !== actual.sigla) {
+        <div class="col-12">
+          <p-message severity="warn" variant="simple" styleClass="w-full">
+            <span class="text-sm">
+              La derivación sugerida reconoce a ERSSAN, DIGESA y SENASA por su sigla: si la cambiás, deja de
+              sugerirlo.
+            </span>
+          </p-message>
+        </div>
+      }
+    }
+
+    <div class="col-12 field">
+      <label for="correoContacto" class="block text-sm font-medium mb-2">
+        Correo de contacto <span class="text-color-secondary font-normal">(opcional)</span>
+      </label>
+      <input
+        pInputText
+        id="correoContacto"
+        type="email"
+        formControlName="correoContacto"
+        placeholder="mesa-de-entrada@organismo.gov.py"
+        [invalid]="isFieldInvalid('correoContacto')"
+        [fluid]="true"
+      />
+      <small class="text-color-secondary">
+        Lo usan las reglas de Webhooks que mandan el aviso "al organismo derivado".
+      </small>
+    </div>
+
+    <div class="col-12 field">
+      <label for="descripcion" class="block text-sm font-medium mb-2">
+        Descripción <span class="text-color-secondary font-normal">(opcional)</span>
+      </label>
+      <textarea pTextarea id="descripcion" formControlName="descripcion" rows="3" [fluid]="true"></textarea>
+    </div>
+
+    <div class="col-12 field">
+      <div class="flex align-items-center gap-3">
+        <p-toggleswitch inputId="activo" formControlName="activo" />
+        <label for="activo" class="text-sm font-medium">Activo</label>
+      </div>
+      <small class="text-color-secondary">Un organismo inactivo no se ofrece al derivar ni al asignar usuarios.</small>
+    </div>
+  </form>
+
+  <ng-template #footer>
+    <p-button
+      label="Cancelar"
+      severity="secondary"
+      [text]="true"
+      [rounded]="true"
+      [disabled]="guardando()"
+      (onClick)="formVisible.set(false)"
+    />
+    <p-button
+      [label]="enEdicion() ? 'Guardar cambios' : 'Crear organismo'"
+      icon="pi pi-check"
+      [rounded]="true"
+      [loading]="guardando()"
+      (onClick)="guardar()"
+    />
+  </ng-template>
+</p-dialog>

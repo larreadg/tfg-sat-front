@@ -88,6 +88,26 @@
       </div>
     }
 
+    @if (muestraCondicion('organismos')) {
+      <div class="col-12 md:col-6 field">
+        <label for="organismoIds" class="block text-sm font-medium mb-2">Solo si está derivada a</label>
+        <p-multiselect
+          inputId="organismoIds"
+          formControlName="organismoIds"
+          [options]="organismoOpciones()"
+          optionLabel="label"
+          optionValue="value"
+          display="chip"
+          placeholder="Cualquier organismo"
+          emptyMessage="No hay organismos cargados"
+          [fluid]="true"
+        />
+        <small class="text-color-secondary">
+          Sin selección, no filtra. Con alguno, una alerta sin derivar no la dispara.
+        </small>
+      </div>
+    }
+
     <!-- ===== QUÉ HACE: acción + sus campos ===== -->
     <div class="col-12">
       <div class="flex align-items-center gap-2 mb-2 mt-2">
@@ -130,6 +150,21 @@
             Una regla que manda correo necesita al menos un destinatario.
           </p-message>
         }
+      </div>
+    }
+
+    @if (muestraEnviarAlOrganismo()) {
+      <div class="col-12 field">
+        <div class="flex align-items-center gap-3">
+          <p-toggleswitch inputId="enviarAlOrganismo" formControlName="enviarAlOrganismo" />
+          <label for="enviarAlOrganismo" class="text-sm font-medium">
+            Mandar también al correo de contacto del organismo derivado
+          </label>
+        </div>
+        <small class="text-color-secondary">
+          El correo se toma de Configuración › Organismos. Si la alerta no está derivada o el organismo no tiene correo,
+          va solo a los destinatarios de arriba.
+        </small>
       </div>
     }
 

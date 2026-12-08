@@ -110,7 +110,8 @@ export const routes: Routes = [
               permiso(RECURSO.CONFIGURACION_CRITICIDAD, 'ver'),
               permiso(RECURSO.CONFIGURACION_SISTEMA, 'ver'),
               permiso(RECURSO.USUARIO, 'ver'),
-              permiso(RECURSO.ROL, 'ver')
+              permiso(RECURSO.ROL, 'ver'),
+              permiso(RECURSO.ORGANISMO, 'ver')
             ],
             'alguno'
           )

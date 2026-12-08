@@ -9,9 +9,10 @@ import { HistorialVersiones } from './historial-versiones/historial-versiones';
 import { Usuarios } from './usuarios/usuarios';
 import { Roles } from './roles/roles';
 import { ConfiguracionSistema } from './sistema/sistema';
+import { Organismos } from './organismos/organismos';
 
 /** Clave de cada tab. Viaja en la URL (`?tab=usuarios`), así que es parte del contrato. */
-export type ClaveTab = 'motor' | 'historial' | 'usuarios' | 'roles' | 'sistema';
+export type ClaveTab = 'motor' | 'historial' | 'usuarios' | 'roles' | 'organismos' | 'sistema';
 
 interface TabConfig {
   clave: ClaveTab;
@@ -30,7 +31,7 @@ interface TabConfig {
  */
 @Component({
   selector: 'app-configuracion',
-  imports: [TabsModule, MotorCriticidad, HistorialVersiones, Usuarios, Roles, ConfiguracionSistema],
+  imports: [TabsModule, MotorCriticidad, HistorialVersiones, Usuarios, Roles, Organismos, ConfiguracionSistema],
   templateUrl: './configuracion.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -63,6 +64,12 @@ export class Configuracion {
       label: 'Roles y permisos',
       icono: 'pi pi-shield',
       permiso: permiso(RECURSO.ROL, 'ver')
+    },
+    {
+      clave: 'organismos',
+      label: 'Organismos',
+      icono: 'pi pi-building',
+      permiso: permiso(RECURSO.ORGANISMO, 'ver')
     },
     {
       clave: 'sistema',

@@ -13,6 +13,8 @@ import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TextareaModule } from 'primeng/textarea';
 import { AlertasService } from '../../core/services/alertas.service';
+import { OrganismosService } from '../../core/services/organismos.service';
+import { DerivacionSugerida, Organismo } from '../../core/models/organismo.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ApiResponse } from '../../core/models/api-response.model';
 import {
@@ -119,11 +121,27 @@ export class Alertas {
 
   /** Operar la máquina de estados requiere `alerta.editar` (UX; el back es la barrera). */
   readonly puedeEditar = this.authService.tienePermiso(permiso(RECURSO.ALERTA, 'editar'));
+  /** El selector de derivación y el filtro por organismo necesitan el catálogo. */
+  readonly puedeVerOrganismos = this.authService.tienePermiso(permiso(RECURSO.ORGANISMO, 'ver'));
+
+  private readonly organismosService = inject(OrganismosService);
+  readonly organismos = signal<Organismo[]>([]);
+  /** Filtro: todos los organismos (también inactivos, que pueden tener alertas viejas). */
+  readonly organismoFiltroOpciones = computed<Opcion<number>[]>(() =>
+    this.organismos().map((o) => ({ label: o.sigla, value: o.id }))
+  );
+  /** Derivar: solo los activos (el back rechaza un inactivo). */
+  readonly organismoDerivarOpciones = computed<Opcion<number>[]>(() =>
+    this.organismos()
+      .filter((o) => o.activo)
+      .map((o) => ({ label: `${o.sigla} — ${o.nombre}`, value: o.id }))
+  );
 
   // Filtros (bindeados con ngModel; se aplican con el botón "Aplicar"). El
   // estado ya no es un filtro: cada columna del tablero *es* un estado.
   rango: Date[] | null = null;
   nivel: number | null = null;
+  organismoFiltro: number | null = null;
 
   readonly nivelOpciones: Opcion<number>[] = [
     { label: 'Medio', value: 2 },
@@ -161,6 +179,10 @@ export class Alertas {
   transicionSeleccionada: EstadoAlerta | null = null;
   /** Obligatorio cuando el destino es Cerrada o Descartada. */
   resultadoSeleccionado: ResultadoVerificacion | null = null;
+  /** Obligatorio cuando el destino es Derivada. */
+  organismoSeleccionado: number | null = null;
+  readonly sugerencia = signal<DerivacionSugerida | null>(null);
+  readonly cargandoSugerencia = signal(false);
   observacion = '';
 
   /** Estados a los que puede transicionar la alerta en edición. */
@@ -197,6 +219,12 @@ export class Alertas {
 
   constructor() {
     this.cargar();
+    if (this.puedeVerOrganismos) {
+      this.organismosService.listar().subscribe({
+        next: (res) => this.organismos.set(res.data ?? []),
+        error: () => this.organismos.set([])
+      });
+    }
 
     // `/alertas?alerta=4` era el enlace que abría el diálogo cuando el detalle
     // vivía dentro del tablero. Ahora la alerta tiene pantalla propia, así que
@@ -217,6 +245,7 @@ export class Alertas {
   limpiar(): void {
     this.rango = null;
     this.nivel = null;
+    this.organismoFiltro = null;
     this.cargar();
   }
 
@@ -308,7 +337,9 @@ export class Alertas {
       return;
     }
 
-    if (resultadosPara(estadoDestino).length > 0) {
+    // Derivar pide a qué organismo; cerrar o descartar, el resultado: ninguno se
+    // puede elegir arrastrando, así que se abre el diálogo con el destino puesto.
+    if (resultadosPara(estadoDestino).length > 0 || estadoDestino === 'DERIVADA') {
       this.abrirCambioEstado(alerta, estadoDestino);
       return;
     }
@@ -322,13 +353,45 @@ export class Alertas {
     this.alertaEnEdicion.set(alerta);
     this.transicionSeleccionada = destino;
     this.resultadoSeleccionado = null;
+    this.organismoSeleccionado = null;
+    this.sugerencia.set(null);
     this.observacion = '';
     this.dialogVisible.set(true);
+    this.pedirSugerencia();
   }
 
   /** Al cambiar el destino, el resultado elegido puede dejar de valer: se limpia. */
   alCambiarTransicion(): void {
     this.resultadoSeleccionado = null;
+    this.pedirSugerencia();
+  }
+
+  esDerivacion(estado: EstadoAlerta | null): boolean {
+    return estado === 'DERIVADA';
+  }
+
+  /**
+   * Al elegir Derivada se pide la sugerencia (por fuente del agua y malestar) y se
+   * preselecciona, salvo que el analista ya haya elegido otro organismo.
+   */
+  private pedirSugerencia(): void {
+    const alerta = this.alertaEnEdicion();
+    if (!alerta || !this.esDerivacion(this.transicionSeleccionada) || this.sugerencia()) {
+      return;
+    }
+    this.cargandoSugerencia.set(true);
+    this.service.derivacionSugerida(alerta.id).subscribe({
+      next: (res) => {
+        this.cargandoSugerencia.set(false);
+        const sugerencia = res.data ?? null;
+        this.sugerencia.set(sugerencia);
+        if (sugerencia?.organismo && this.organismoSeleccionado === null) {
+          this.organismoSeleccionado = sugerencia.organismo.id;
+        }
+      },
+      // Sin sugerencia el diálogo sigue funcionando: se elige a mano.
+      error: () => this.cargandoSugerencia.set(false)
+    });
   }
 
   /**
@@ -360,6 +423,9 @@ export class Alertas {
     if (!estado) {
       return false;
     }
+    if (this.esDerivacion(estado) && this.organismoSeleccionado === null) {
+      return false;
+    }
     return resultadosPara(estado).length === 0 || this.resultadoSeleccionado !== null;
   }
 
@@ -372,9 +438,11 @@ export class Alertas {
 
     const observacion = this.observacion.trim();
     const resultado = resultadosPara(estadoNuevo).length > 0 ? this.resultadoSeleccionado : null;
+    const organismoId = this.esDerivacion(estadoNuevo) ? this.organismoSeleccionado : null;
+    const organismo = this.organismos().find((o) => o.id === organismoId);
     this.guardando.set(true);
     this.service
-      .cambiarEstado(alerta.id, estadoNuevo, observacion || undefined, resultado ?? undefined)
+      .cambiarEstado(alerta.id, estadoNuevo, observacion || undefined, resultado ?? undefined, organismoId ?? undefined)
       .subscribe({
       next: (res) => {
         this.guardando.set(false);
@@ -388,6 +456,9 @@ export class Alertas {
             ...alerta,
             estado: res.data?.estado ?? estadoNuevo,
             resultadoVerificacion: res.data?.resultadoVerificacion ?? resultado,
+            organismo: organismo
+              ? { id: organismo.id, nombre: organismo.nombre, sigla: organismo.sigla }
+              : alerta.organismo,
             fechaActualizacion: res.data?.fechaActualizacion ?? alerta.fechaActualizacion
           },
           0
@@ -526,7 +597,11 @@ export class Alertas {
   private cargar(): void {
     this.generacion++;
     this.filtrosAplicados.set(
-      resumenFiltros(etiquetaRango(this.rango), etiquetaOpcion(this.nivel, this.nivelOpciones))
+      resumenFiltros(
+        etiquetaRango(this.rango),
+        etiquetaOpcion(this.nivel, this.nivelOpciones),
+        etiquetaOpcion(this.organismoFiltro, this.organismoFiltroOpciones())
+      )
     );
     for (const estado of ESTADOS_ALERTA) {
       this.cargarColumna(estado, true);
@@ -555,6 +630,7 @@ export class Alertas {
       pageSize: TAMANIO_TANDA,
       estado,
       nivel: this.nivel ?? undefined,
+      organismoId: this.organismoFiltro ?? undefined,
       desde: this.rango?.[0] ? inicioDelDia(this.rango[0]).toISOString() : undefined,
       hasta: this.rango?.[1] ? finDelDia(this.rango[1]).toISOString() : undefined
     };

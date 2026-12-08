@@ -1,3 +1,4 @@
+import { OrganismoResumen } from './organismo.model';
 import { Canal, EstadoEvaluacionIa } from './reporte.model';
 import { SeguimientoResumen } from './alerta-seguimiento.model';
 
@@ -49,6 +50,8 @@ export interface AlertaListItem {
   /** Una alerta cuelga de un reporte XOR de un punto crítico. */
   reporte: AlertaReporte | null;
   puntoCritico: AlertaPuntoCritico | null;
+  /** A quién se derivó. Queda puesto después de Derivada (cerrada, descartada...). */
+  organismo: OrganismoResumen | null;
 }
 
 /** Origen de la alerta: un reporte individual XOR un punto crítico. */
@@ -103,6 +106,7 @@ export interface AlertaDetalle {
   fechaActualizacion: string;
   /** Contadores de las pestañas de seguimiento del modal. */
   seguimiento: SeguimientoResumen;
+  organismo: OrganismoResumen | null;
   origen: OrigenAlerta | null;
   centro: { latitud: number; longitud: number } | null;
   radioMetros: number;
@@ -123,6 +127,8 @@ export interface AlertasFiltros {
   hasta?: string;
   estado?: EstadoAlerta;
   nivel?: number;
+  /** El back lo ignora para quien pertenece a un organismo: ve solo el suyo. */
+  organismoId?: number;
 }
 
 /** Cuerpo del PATCH de cambio de estado. `observacion` es opcional en el back. */
@@ -131,6 +137,8 @@ export interface CambiarEstadoAlerta {
   observacion?: string;
   /** Obligatorio al pasar a Cerrada o Descartada; prohibido en los demás. */
   resultadoVerificacion?: ResultadoVerificacion;
+  /** Obligatorio al pasar a Derivada (a quién se deriva); prohibido en los demás. */
+  organismoId?: number;
 }
 
 /**

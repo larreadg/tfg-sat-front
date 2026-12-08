@@ -2,7 +2,7 @@
   <div class="flex flex-column gap-2">
     <h1 class="text-2xl font-semibold m-0">Configuración</h1>
     <p class="text-color-secondary m-0">
-      Parámetros del motor de criticidad, historial de cambios, usuarios del panel, roles y permisos, y cómo está
+      Parámetros del motor de criticidad, historial de cambios, usuarios del panel, roles y permisos, organismos destinatarios y cómo está
       funcionando el sistema.
     </p>
   </div>
@@ -49,6 +49,9 @@
                 }
                 @case ('roles') {
                   <app-configuracion-roles />
+                }
+                @case ('organismos') {
+                  <app-configuracion-organismos />
                 }
                 @case ('sistema') {
                   <app-configuracion-sistema />
