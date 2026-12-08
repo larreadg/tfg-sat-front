@@ -9,7 +9,7 @@ import {
   signal,
   viewChild
 } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import * as L from 'leaflet';
 import '@geoman-io/leaflet-geoman-free';
 import { ConfirmationService, MessageService } from 'primeng/api';
@@ -44,6 +44,24 @@ import {
 import { colorCriticidadZona } from '../../shared/etiquetas/nivel-colores';
 import { asegurarPaneMalla, crearCapaMalla, limitesMalla } from '../../shared/leaflet-map/capa-malla';
 import { escaparHtml } from '../../shared/escapar-html';
+
+/**
+ * Largo mínimo sin contar los espacios de los bordes: el back recorta antes de
+ * validar (`origenDetalle` en `zonas-riesgo.validation.ts`), así que "  a  " no
+ * puede pasar acá y volver con un 400.
+ */
+function minLengthRecortado(minimo: number) {
+  return (control: AbstractControl): ValidationErrors | null => {
+    // Vacío lo resuelve `Validators.required`; solo espacios sí es un error acá.
+    if (typeof control.value !== 'string' || control.value.length === 0) {
+      return null;
+    }
+    const valor = control.value.trim();
+    return valor.length < minimo
+      ? { minlength: { requiredLength: minimo, actualLength: valor.length } }
+      : null;
+  };
+}
 
 /**
  * Editor del MAPA DE RIESGO: el analista dibuja polígonos sobre OpenStreetMap y les
@@ -143,7 +161,7 @@ export class ZonasRiesgo implements AfterViewInit, OnDestroy {
     descripcion: ['', [Validators.maxLength(500)]],
     criticidad: ['MEDIA' as CriticidadZona, [Validators.required]],
     origen: [null as OrigenZonaRiesgo | null, [Validators.required]],
-    origenDetalle: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(500)]],
+    origenDetalle: ['', [Validators.required, minLengthRecortado(3), Validators.maxLength(500)]],
     activo: [true]
   });
 
