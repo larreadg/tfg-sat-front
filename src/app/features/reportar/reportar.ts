@@ -181,6 +181,8 @@ export class Reportar {
   readonly encuestaError = signal<string | null>(null);
   readonly intentoAvanzarEncuesta = signal(false);
   readonly fotos = signal<File[]>([]);
+  /** Alguna foto recién elegida se está comprimiendo y todavía no está en `fotos`. */
+  readonly procesandoFotos = signal(false);
   /** Descripción libre y opcional (`Reporte.descripcion`). */
   readonly descripcion = signal('');
   readonly descripcionMax = DESCRIPCION_MAX;
@@ -546,7 +548,7 @@ export class Reportar {
     }
 
     // Las fotos no son opcionales: la versión activa define cuántas hacen falta.
-    if (this.faltanFotos()) {
+    if (this.faltanFotos() || this.procesandoFotos()) {
       return;
     }
 
@@ -626,6 +628,10 @@ export class Reportar {
   private mensajeErrorEnvio(error: HttpErrorResponse): string {
     if (error.status === 0) {
       return 'No pudimos conectarnos. Revisá tu conexión y volvé a intentar: tus respuestas y fotos siguen acá.';
+    }
+    // El 413 lo corta el proxy antes de la API: el cuerpo es HTML, no un ApiResponse.
+    if (error.status === 413) {
+      return 'Las fotos pesan demasiado para enviarlas. Probá con menos fotos o con otras más livianas.';
     }
     const apiError = error.error as ApiResponse<null> | undefined;
     return apiError?.message ?? 'No se pudo enviar el reporte. Volvé a intentar.';

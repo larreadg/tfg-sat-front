@@ -208,6 +208,7 @@
                         } @else {
                           <app-foto-selector
                             [(fotos)]="fotos"
+                            [(procesando)]="procesandoFotos"
                             [minimo]="fotosMin()"
                             [maximo]="fotosMax()"
                           />
@@ -218,7 +219,9 @@
                               Hacen falta al menos {{ fotosMin() }} fotos del agua (podés sumar hasta {{ fotosMax() }}).
                             }
                           </p>
-                          @if (intentoAvanzarEncuesta() && faltanFotos()) {
+                          @if (procesandoFotos()) {
+                            <p class="m-0 text-sm text-color-secondary">Preparando las fotos para enviarlas…</p>
+                          } @else if (intentoAvanzarEncuesta() && faltanFotos()) {
                             <p-message severity="error" size="small" variant="simple">
                               @if (fotosMin() === 1) {
                                 Sin al menos una foto no podemos analizar el reporte.

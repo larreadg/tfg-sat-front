@@ -2,18 +2,27 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, e
 import { NgTemplateOutlet } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
+import { FOTO_MAX_ENVIO_BYTES, comprimirFoto } from './foto-compresion';
 
-export const FOTO_MAX_SIZE_BYTES = 10 * 1024 * 1024;
+/**
+ * Tope del archivo que elige la persona, ANTES de comprimir. Lo que se sube es la
+ * versión achicada, que tiene que entrar en `FOTO_MAX_ENVIO_BYTES` (el tope del
+ * back); acá solo se descartan archivos absurdos que podrían agotar la memoria
+ * del celular al decodificarlos.
+ */
+const FOTO_MAX_ORIGINAL_BYTES = 30 * 1024 * 1024;
 const FOTO_TIPOS_ACEPTADOS = ['image/jpeg', 'image/png', 'image/webp'];
 
 interface FotoSlot {
   file: File | null;
   previewUrl: string | null;
   error: string | null;
+  /** Comprimiendo la foto recién elegida: todavía no cuenta en `fotos`. */
+  procesando: boolean;
 }
 
 function crearSlotVacio(): FotoSlot {
-  return { file: null, previewUrl: null, error: null };
+  return { file: null, previewUrl: null, error: null, procesando: false };
 }
 
 @Component({
@@ -30,6 +39,8 @@ export class FotoSelector {
   readonly maximo = input<number>(3);
   /** Cuantas exige. Es >= 1: la foto no es opcional. */
   readonly minimo = input<number>(1);
+  /** `true` mientras alguna foto se está comprimiendo: el padre no debe avanzar. */
+  readonly procesando = model(false);
 
   readonly slots = signal<FotoSlot[]>([]);
 
@@ -40,6 +51,13 @@ export class FotoSelector {
 
   private readonly fileInputs = viewChildren<ElementRef<HTMLInputElement>>('fileInput');
   private readonly destroyRef = inject(DestroyRef);
+  /**
+   * Turno de cada recuadro. La compresión es asíncrona: si mientras tanto la foto
+   * se reemplaza, se quita o se reinicia el flujo, el turno cambia y el resultado
+   * viejo se descarta en vez de pisar al nuevo.
+   */
+  private secuencias: number[] = [];
+  private destruido = false;
 
   constructor() {
     // La cantidad de recuadros la manda la encuesta activa: al cambiar, se
@@ -50,12 +68,14 @@ export class FotoSelector {
       if (actuales.length === cantidad) {
         return;
       }
-      actuales.slice(cantidad).forEach((slot) => {
+      actuales.slice(cantidad).forEach((slot, desplazamiento) => {
+        this.avanzarSecuencia(cantidad + desplazamiento);
         if (slot.previewUrl) {
           URL.revokeObjectURL(slot.previewUrl);
         }
       });
       this.slots.set(Array.from({ length: cantidad }, (_, indice) => actuales[indice] ?? crearSlotVacio()));
+      this.sincronizarProcesando();
       if (actuales.length > cantidad) {
         this.emitFotos();
       }
@@ -69,7 +89,10 @@ export class FotoSelector {
       }
     });
 
-    this.destroyRef.onDestroy(() => this.limpiarSlots());
+    this.destroyRef.onDestroy(() => {
+      this.destruido = true;
+      this.limpiarSlots();
+    });
   }
 
   /** Etiquetas accesibles por posicion; la primera es la principal. */
@@ -105,23 +128,37 @@ export class FotoSelector {
     }
 
     const error = this.validateFile(file);
-    this.slots.update((actuales) => {
-      const nuevas = [...actuales];
-      const previa = nuevas[index];
-      if (error) {
-        nuevas[index] = { ...previa, error };
-        return nuevas;
-      }
+    if (error) {
+      this.actualizarSlot(index, (previa) => ({ ...previa, error }));
+      return;
+    }
+
+    const secuencia = this.avanzarSecuencia(index);
+    this.actualizarSlot(index, (previa) => ({ ...previa, error: null, procesando: true }));
+    void this.prepararFoto(file, index, secuencia);
+  }
+
+  /** Comprime la foto y recién entonces la muestra y la publica en `fotos`. */
+  private async prepararFoto(original: File, index: number, secuencia: number): Promise<void> {
+    const file = await comprimirFoto(original);
+    if (this.secuencias[index] !== secuencia) {
+      return;
+    }
+    if (file.size > FOTO_MAX_ENVIO_BYTES) {
+      this.actualizarSlot(index, (previa) => ({
+        ...previa,
+        procesando: false,
+        error: `No pudimos achicar la foto por debajo de ${FOTO_MAX_ENVIO_BYTES / (1024 * 1024)} MB. Probá con otra.`
+      }));
+      return;
+    }
+    this.actualizarSlot(index, (previa) => {
       if (previa.previewUrl) {
         URL.revokeObjectURL(previa.previewUrl);
       }
-      nuevas[index] = { file, previewUrl: this.createPreview(file), error: null };
-      return nuevas;
+      return { file, previewUrl: this.createPreview(file), error: null, procesando: false };
     });
-
-    if (!error) {
-      this.emitFotos();
-    }
+    this.emitFotos();
   }
 
   removePhoto(index: number, event: Event): void {
@@ -129,14 +166,12 @@ export class FotoSelector {
     if (this.disabled()) {
       return;
     }
-    this.slots.update((actuales) => {
-      const nuevas = [...actuales];
-      const previa = nuevas[index];
+    this.avanzarSecuencia(index);
+    this.actualizarSlot(index, (previa) => {
       if (previa.previewUrl) {
         URL.revokeObjectURL(previa.previewUrl);
       }
-      nuevas[index] = crearSlotVacio();
-      return nuevas;
+      return crearSlotVacio();
     });
     this.emitFotos();
   }
@@ -145,8 +180,8 @@ export class FotoSelector {
     if (!FOTO_TIPOS_ACEPTADOS.includes(file.type)) {
       return 'Formato no permitido. Usá JPG, PNG o WEBP.';
     }
-    if (file.size > FOTO_MAX_SIZE_BYTES) {
-      return `El tamaño máximo por foto es ${Math.round(FOTO_MAX_SIZE_BYTES / (1024 * 1024))} MB.`;
+    if (file.size > FOTO_MAX_ORIGINAL_BYTES) {
+      return `La foto pesa más de ${FOTO_MAX_ORIGINAL_BYTES / (1024 * 1024)} MB. Probá con otra.`;
     }
     return null;
   }
@@ -162,7 +197,34 @@ export class FotoSelector {
     this.fotos.set(archivos);
   }
 
+  /** Reemplaza un recuadro; si ya no existe (bajó el máximo), no hace nada. */
+  private actualizarSlot(index: number, cambio: (previa: FotoSlot) => FotoSlot): void {
+    this.slots.update((actuales) => {
+      if (index >= actuales.length) {
+        return actuales;
+      }
+      const nuevas = [...actuales];
+      nuevas[index] = cambio(nuevas[index]);
+      return nuevas;
+    });
+    this.sincronizarProcesando();
+  }
+
+  private avanzarSecuencia(index: number): number {
+    this.secuencias[index] = (this.secuencias[index] ?? 0) + 1;
+    return this.secuencias[index];
+  }
+
+  private sincronizarProcesando(): void {
+    // Un componente destruido no puede emitir su `model`.
+    if (this.destruido) {
+      return;
+    }
+    this.procesando.set(this.slots().some((slot) => slot.procesando));
+  }
+
   private limpiarSlots(): void {
+    this.secuencias = this.secuencias.map((secuencia) => secuencia + 1);
     this.slots.update((actuales) => {
       actuales.forEach((slot) => {
         if (slot.previewUrl) {
@@ -171,5 +233,6 @@ export class FotoSelector {
       });
       return Array.from({ length: Math.max(1, this.maximo()) }, crearSlotVacio);
     });
+    this.sincronizarProcesando();
   }
 }
