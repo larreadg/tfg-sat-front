@@ -1,0 +1,59 @@
+@if (loading()) {
+  <div class="flex flex-column gap-3">
+    <p-skeleton height="12rem" borderRadius="8px" />
+    <p-skeleton height="16rem" borderRadius="8px" />
+  </div>
+} @else if (error()) {
+  <p-card>
+    <div class="flex flex-column align-items-center gap-2 py-4 text-center">
+      <i class="pi pi-exclamation-triangle text-2xl text-color-secondary"></i>
+      <span class="text-color-secondary">No se pudo cargar el perfil por fuente.</span>
+    </div>
+  </p-card>
+} @else if (datos(); as d) {
+  <div class="flex flex-column gap-3">
+    <p class="text-sm text-color-secondary m-0">
+      {{ d.totalReportes }} reportes en el período. Cada porcentaje es sobre quienes respondieron esa pregunta (pasá el
+      cursor para ver el detalle); los reportes de la encuesta anterior no tienen todas las preguntas.
+    </p>
+
+    @for (bloque of [
+      { titulo: 'Por categoría de fuente (JMP)', grupos: d.porCategoria },
+      { titulo: 'Por fuente declarada', grupos: d.porFuente }
+    ]; track bloque.titulo) {
+      <p-card>
+        <ng-template #title>
+          <span class="text-lg font-semibold">{{ bloque.titulo }}</span>
+        </ng-template>
+        @if (bloque.grupos.length === 0) {
+          <span class="text-color-secondary">Sin reportes con fuente en el período.</span>
+        } @else {
+          <p-table [value]="bloque.grupos" [tableStyle]="{ 'min-width': '48rem' }" styleClass="p-datatable-sm">
+            <ng-template #header>
+              <tr>
+                <th>Fuente</th>
+                <th class="text-right">Reportes</th>
+                <th class="text-right">Criticidad prom.</th>
+                @for (senal of senales; track senal.clave) {
+                  <th class="text-right" [pTooltip]="senal.ayuda" tooltipPosition="top">{{ senal.etiqueta }}</th>
+                }
+              </tr>
+            </ng-template>
+            <ng-template #body let-grupo>
+              <tr>
+                <td class="font-medium">{{ grupo.etiqueta }}</td>
+                <td class="text-right">{{ grupo.reportes }}</td>
+                <td class="text-right">{{ decimal(grupo.criticidadPromedio) }}</td>
+                @for (senal of senales; track senal.clave) {
+                  <td class="text-right" [pTooltip]="detalle(grupo.senales[senal.clave])" tooltipPosition="top">
+                    {{ porcentaje(grupo.senales[senal.clave]) }}
+                  </td>
+                }
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+      </p-card>
+    }
+  </div>
+}

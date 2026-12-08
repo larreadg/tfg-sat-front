@@ -594,6 +594,8 @@ export function resumirCambios(
     ventanaDias: number;
     minReportes: number;
     agruparPorSistema: boolean;
+    picoFactor: number;
+    picoMinReportes: number;
     limitesAntiabuso: unknown;
     puntajes: PuntajesConfig;
   }
@@ -630,6 +632,9 @@ export function resumirCambios(
     original.agruparPorSistema !== actual.agruparPorSistema
   ) {
     cambios.push('Detección geográfica');
+  }
+  if (original.picoFactor !== actual.picoFactor || original.picoMinReportes !== actual.picoMinReportes) {
+    cambios.push('Picos de reportes');
   }
   if (!iguales(original.limitesAntiabuso, actual.limitesAntiabuso)) {
     cambios.push('Límites anti-abuso');

@@ -1,9 +1,10 @@
 /**
  * Acciones del catálogo. Las cuatro primeras son el CRUD que el seed genera para
- * cada recurso; `'seguimiento'` es la primera acción fuera de ese molde
- * (`alerta.seguimiento`: comentar, adjuntar y gestionar tareas de una alerta).
+ * cada recurso; `'seguimiento'` y `'exportar'` quedan fuera de ese molde
+ * (`alerta.seguimiento`: comentar, adjuntar y gestionar tareas de una alerta;
+ * `reporte.exportar`: descargar el CSV anonimizado, solo ADMIN).
  */
-export type AccionPermiso = 'ver' | 'crear' | 'editar' | 'eliminar' | 'seguimiento';
+export type AccionPermiso = 'ver' | 'crear' | 'editar' | 'eliminar' | 'seguimiento' | 'exportar';
 
 /**
  * Recursos del catálogo de permisos ya confirmados por el backend ("recurso.accion").

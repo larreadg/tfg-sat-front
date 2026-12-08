@@ -14,7 +14,8 @@ export type EventoWebhook =
   | 'ALERTA_CREADA'
   | 'ALERTA_ESCALADA'
   | 'ALERTA_ESTADO_CAMBIADO'
-  | 'PUNTO_CRITICO_CONSOLIDADO';
+  | 'PUNTO_CRITICO_CONSOLIDADO'
+  | 'PICO_REPORTES';
 
 export type AccionWebhook = 'CORREO' | 'HTTP';
 

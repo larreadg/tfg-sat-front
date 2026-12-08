@@ -1,0 +1,108 @@
+@if (loading()) {
+  <div class="flex flex-column gap-3">
+    <p-skeleton height="7rem" borderRadius="8px" />
+    <p-skeleton height="18rem" borderRadius="8px" />
+  </div>
+} @else if (error()) {
+  <p-card>
+    <div class="flex flex-column align-items-center gap-2 py-4 text-center">
+      <i class="pi pi-exclamation-triangle text-2xl text-color-secondary"></i>
+      <span class="text-color-secondary">No se pudo cargar la vigilancia de malestar.</span>
+    </div>
+  </p-card>
+} @else if (datos(); as d) {
+  <div class="flex flex-column gap-3">
+    <div class="grid">
+      <div class="col-12 sm:col-6 lg:col-3">
+        <p-card>
+          <div class="flex flex-column gap-1">
+            <span class="text-sm text-color-secondary">Reportes del período</span>
+            <span class="text-3xl font-semibold">{{ d.totalReportes }}</span>
+          </div>
+        </p-card>
+      </div>
+      <div class="col-12 sm:col-6 lg:col-3">
+        <p-card>
+          <div class="flex flex-column gap-1">
+            <span class="text-sm text-color-secondary">Respondieron la pregunta</span>
+            <span class="text-3xl font-semibold">{{ d.respondieron }}</span>
+          </div>
+        </p-card>
+      </div>
+      <div class="col-12 sm:col-6 lg:col-3">
+        <p-card>
+          <div class="flex flex-column gap-1">
+            <span class="text-sm text-color-secondary">Con malestar</span>
+            <span class="text-3xl font-semibold">{{ d.conMalestar }}</span>
+          </div>
+        </p-card>
+      </div>
+      <div class="col-12 sm:col-6 lg:col-3">
+        <p-card>
+          <div class="flex flex-column gap-1">
+            <span class="text-sm text-color-secondary">Proporción</span>
+            <span class="text-3xl font-semibold">{{ porcentajeGeneral() }}</span>
+            <span class="text-xs text-color-secondary">sobre quienes respondieron</span>
+          </div>
+        </p-card>
+      </div>
+    </div>
+
+    <p-card>
+      <ng-template #title>
+        <div class="flex flex-column gap-1">
+          <span class="text-lg font-semibold">Evolución diaria</span>
+          <span class="text-sm font-normal text-color-secondary">
+            Es una señal de alerta, no un diagnóstico: una subida sostenida justifica mirar la zona.
+          </span>
+        </div>
+      </ng-template>
+      @if (d.serie.length === 0) {
+        <span class="text-color-secondary">Sin reportes en el período.</span>
+      } @else {
+        <div style="height: 18rem">
+          <p-chart type="bar" [data]="serieData()" [options]="serieOpciones()" height="100%" />
+        </div>
+      }
+    </p-card>
+
+    <p-card>
+      <ng-template #title>
+        <span class="text-lg font-semibold">Por distrito</span>
+      </ng-template>
+      @if (d.porDistrito.length === 0) {
+        <span class="text-color-secondary">Sin reportes ubicados en el período.</span>
+      } @else {
+        <p-table
+          [value]="d.porDistrito"
+          [paginator]="d.porDistrito.length > 10"
+          [rows]="10"
+          [tableStyle]="{ 'min-width': '32rem' }"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Distrito</th>
+              <th class="text-right">Reportes</th>
+              <th class="text-right">Con malestar</th>
+              <th class="text-right">Proporción</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-fila>
+            <tr>
+              <td class="font-medium">
+                {{ fila.distrito ?? 'Sin ubicar' }}
+                @if (fila.departamento) {
+                  <span class="text-xs text-color-secondary">({{ fila.departamento }})</span>
+                }
+              </td>
+              <td class="text-right">{{ fila.reportes }}</td>
+              <td class="text-right">{{ fila.conMalestar }}</td>
+              <td class="text-right">{{ porcentaje(fila.porcentaje) }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    </p-card>
+  </div>
+}

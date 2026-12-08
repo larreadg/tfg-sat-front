@@ -147,6 +147,13 @@ export interface ConfiguracionCriticidad {
   minReportes: number;
   /** F1 y los puntos críticos solo agrupan reportes del mismo tipo de sistema (red, pozo, superficial). */
   agruparPorSistema: boolean;
+  /**
+   * Pico de reportes (B4.5): un distrito está en pico cuando los reportes de los
+   * últimos 7 días superan `picoFactor` veces la media semanal de las 8 semanas
+   * previas y son al menos `picoMinReportes`.
+   */
+  picoFactor: number;
+  picoMinReportes: number;
   limitesAntiabuso: LimitesAntiabuso;
   /**
    * LEGADO: era el monto del bonus cuando esa regla estaba cableada en el motor.
@@ -172,6 +179,13 @@ export interface ActualizarConfiguracionInput {
   minReportes: number;
   /** F1 y los puntos críticos solo agrupan reportes del mismo tipo de sistema (red, pozo, superficial). */
   agruparPorSistema: boolean;
+  /**
+   * Pico de reportes (B4.5): un distrito está en pico cuando los reportes de los
+   * últimos 7 días superan `picoFactor` veces la media semanal de las 8 semanas
+   * previas y son al menos `picoMinReportes`.
+   */
+  picoFactor: number;
+  picoMinReportes: number;
   limitesAntiabuso: LimitesAntiabuso;
 }
 

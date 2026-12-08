@@ -25,4 +25,19 @@ export class ReportesAdminService {
   detalle(id: number): Observable<ApiResponse<ReporteDetalle>> {
     return this.http.get<ApiResponse<ReporteDetalle>>(`${REPORTES_ADMIN_URL}/${id}`);
   }
+
+  /**
+   * CSV anonimizado (B4.6, `reporte.exportar`). Se baja como blob por HttpClient
+   * y no con un `<a href>`: el token va en una cabecera.
+   */
+  exportarCsv(filtros: { desde?: string; hasta?: string }): Observable<Blob> {
+    let params = new HttpParams();
+    if (filtros.desde) {
+      params = params.set('desde', filtros.desde);
+    }
+    if (filtros.hasta) {
+      params = params.set('hasta', filtros.hasta);
+    }
+    return this.http.get(`${REPORTES_ADMIN_URL}/exportacion`, { params, responseType: 'blob' });
+  }
 }

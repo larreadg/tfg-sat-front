@@ -819,6 +819,8 @@ export class MotorCriticidad {
       ventanaDias: [0, [Validators.required, Validators.min(1)]],
       minReportes: [0, [Validators.required, Validators.min(1)]],
       agruparPorSistema: [true],
+      picoFactor: [2, [Validators.required, Validators.min(1), Validators.max(10)]],
+      picoMinReportes: [5, [Validators.required, Validators.min(1), Validators.max(100)]],
       limitesAntiabuso: this.fb.nonNullable.group({
         otpPorHora: [0, [Validators.required, Validators.min(1)]],
         reportesPor24h: [0, [Validators.required, Validators.min(1)]]
@@ -912,6 +914,8 @@ export class MotorCriticidad {
       ventanaDias: config.ventanaDias,
       minReportes: config.minReportes,
       agruparPorSistema: config.agruparPorSistema,
+      picoFactor: config.picoFactor,
+      picoMinReportes: config.picoMinReportes,
       limitesAntiabuso: config.limitesAntiabuso,
       f1ValorAbierto: valorAbierto,
       // El tope guardado puede ser cualquiera de una versión vieja; se normaliza, que
@@ -996,6 +1000,8 @@ export class MotorCriticidad {
       ventanaDias: valor.ventanaDias,
       minReportes: valor.minReportes,
       agruparPorSistema: valor.agruparPorSistema,
+      picoFactor: valor.picoFactor,
+      picoMinReportes: valor.picoMinReportes,
       limitesAntiabuso: valor.limitesAntiabuso,
       puntajes: this.armarPuntajes()
     };

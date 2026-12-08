@@ -9,8 +9,12 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
+import { TabsModule } from 'primeng/tabs';
 import { TooltipModule } from 'primeng/tooltip';
 import { AnalisisService } from '../../core/services/analisis.service';
+import { AuthService } from '../../core/services/auth.service';
+import { ReportesAdminService } from '../../core/services/reportes-admin.service';
+import { permiso, RECURSO } from '../../core/models/permiso.model';
 import { TemaService } from '../../core/services/tema.service';
 import { ApiResponse } from '../../core/models/api-response.model';
 import {
@@ -27,15 +31,23 @@ import { NivelTag } from '../../shared/nivel-tag/nivel-tag';
 import { canalIcono, canalLabel, estadoIaLabel, nivelLabel } from '../../shared/etiquetas/reporte-etiquetas';
 import { estadoAlertaLabel } from '../../shared/etiquetas/alerta-etiquetas';
 import { COLOR_NIVEL, COLOR_SIN_NIVEL } from '../../shared/etiquetas/nivel-colores';
+import { AnalisisFuentes } from './fuentes/analisis-fuentes';
+import { AnalisisZonas } from './zonas/analisis-zonas';
+import { AnalisisMalestar } from './malestar/analisis-malestar';
+import { AnalisisDesempeno } from './desempeno/analisis-desempeno';
+import { duracionDesdeMinutos, etiquetaDia } from './analisis-formato';
+
+type TabAnalisis = 'resumen' | 'fuentes' | 'zonas' | 'malestar' | 'desempeno';
 
 /** Criticidad maxima del motor (ERS §5.1): escala de las barras de factores. */
 const CRITICIDAD_MAX = 5;
 
 /**
- * Panel de análisis: responde cuatro preguntas que ninguna otra pantalla
- * responde — qué está pasando ahora, si está escalando, de dónde sale el riesgo
- * y si el pipeline de IA está funcionando. Todo sale de un solo endpoint
- * (`GET /admin/analisis/resumen`).
+ * Panel de análisis. La pestaña Resumen responde qué está pasando ahora, si está
+ * escalando, de dónde sale el riesgo y si el pipeline de IA está funcionando
+ * (`GET /admin/analisis/resumen`). Las demás son la vigilancia de la Fase 4:
+ * perfil por fuente, zonas recurrentes y picos, malestar y desempeño. Todas
+ * comparten el período del filtro.
  */
 @Component({
   selector: 'app-analisis',
@@ -49,9 +61,14 @@ const CRITICIDAD_MAX = 5;
     ProgressBarModule,
     SkeletonModule,
     TableModule,
+    TabsModule,
     TooltipModule,
     NivelTag,
-    FiltrosPanel
+    FiltrosPanel,
+    AnalisisFuentes,
+    AnalisisZonas,
+    AnalisisMalestar,
+    AnalisisDesempeno
   ],
   templateUrl: './analisis.html',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -60,8 +77,25 @@ export class Analisis {
   private readonly service = inject(AnalisisService);
   private readonly messageService = inject(MessageService);
   private readonly tema = inject(TemaService);
+  private readonly reportesService = inject(ReportesAdminService);
 
   readonly hoy = new Date();
+
+  readonly tabs: { clave: TabAnalisis; label: string; icono: string }[] = [
+    { clave: 'resumen', label: 'Resumen', icono: 'pi pi-chart-bar' },
+    { clave: 'fuentes', label: 'Fuentes', icono: 'pi pi-filter' },
+    { clave: 'zonas', label: 'Zonas', icono: 'pi pi-map-marker' },
+    { clave: 'malestar', label: 'Malestar', icono: 'pi pi-heart' },
+    { clave: 'desempeno', label: 'Desempeño', icono: 'pi pi-gauge' }
+  ];
+  readonly tabActivo = signal<TabAnalisis>('resumen');
+
+  /** Período aplicado, que reciben las pestañas de vigilancia. */
+  readonly filtros = signal<AnalisisFiltros>({});
+
+  /** `reporte.exportar`: solo ADMIN. El back lo vuelve a exigir. */
+  readonly puedeExportar = inject(AuthService).tienePermiso(permiso(RECURSO.REPORTE, 'exportar'));
+  readonly exportando = signal(false);
 
   readonly resumen = signal<AnalisisResumen | null>(null);
   readonly loading = signal(false);
@@ -202,6 +236,42 @@ export class Analisis {
     this.cargar();
   }
 
+  cambiarTab(valor: string | number | undefined): void {
+    if (typeof valor === 'string') {
+      this.tabActivo.set(valor as TabAnalisis);
+    }
+  }
+
+  /** Baja el CSV anonimizado del período elegido (B4.6). */
+  exportar(): void {
+    const filtros = this.filtros();
+    this.exportando.set(true);
+    this.reportesService.exportarCsv(filtros).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = `aguard-reportes-${new Date().toISOString().slice(0, 10)}.csv`;
+        enlace.click();
+        URL.revokeObjectURL(url);
+        this.exportando.set(false);
+      },
+      error: async (err) => {
+        this.exportando.set(false);
+        // Con `responseType: 'blob'` el cuerpo del error también llega como Blob.
+        let mensaje = 'No se pudo exportar.';
+        if (err.error instanceof Blob) {
+          try {
+            mensaje = (JSON.parse(await err.error.text()) as ApiResponse<null>).message ?? mensaje;
+          } catch {
+            // cuerpo no JSON: queda el mensaje genérico
+          }
+        }
+        this.messageService.add({ severity: 'error', summary: 'Error', detail: mensaje });
+      }
+    });
+  }
+
   /** Ancho de la barra de un factor: la escala del motor es 0–5. */
   porcentajeFactor(factor: PromedioFactor): number {
     return factor.promedio == null ? 0 : (factor.promedio / CRITICIDAD_MAX) * 100;
@@ -239,19 +309,7 @@ export class Analisis {
   }
 
   duracionDesdeMinutos(minutos: number | null): string {
-    if (minutos == null) {
-      return '—';
-    }
-    if (minutos < 60) {
-      return `${Math.round(minutos)} min`;
-    }
-    const horas = Math.floor(minutos / 60);
-    const resto = Math.round(minutos % 60);
-    if (horas < 24) {
-      return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
-    }
-    const dias = Math.floor(horas / 24);
-    return `${dias} d ${horas % 24} h`;
+    return duracionDesdeMinutos(minutos);
   }
 
   /** Un decimal para promedios; "—" cuando no hay dato. */
@@ -278,6 +336,8 @@ export class Analisis {
       desde: this.rango?.[0] ? inicioDelDia(this.rango[0]).toISOString() : undefined,
       hasta: this.rango?.[1] ? finDelDia(this.rango[1]).toISOString() : undefined
     };
+
+    this.filtros.set(filtros);
 
     this.loading.set(true);
     this.error.set(false);
@@ -307,10 +367,4 @@ function finDelDia(fecha: Date): Date {
   const copia = new Date(fecha);
   copia.setHours(23, 59, 59, 999);
   return copia;
-}
-
-/** `2026-08-20` -> `20/08`. La fecha ya viene cortada en hora local por el back. */
-function etiquetaDia(fecha: string): string {
-  const [, mes, dia] = fecha.split('-');
-  return `${dia}/${mes}`;
 }

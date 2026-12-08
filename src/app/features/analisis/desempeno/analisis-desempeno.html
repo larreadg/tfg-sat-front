@@ -1,0 +1,153 @@
+@if (loading()) {
+  <div class="grid">
+    @for (bloque of [1, 2, 3, 4]; track bloque) {
+      <div class="col-12 lg:col-6"><p-skeleton height="14rem" borderRadius="8px" /></div>
+    }
+  </div>
+} @else if (error()) {
+  <p-card>
+    <div class="flex flex-column align-items-center gap-2 py-4 text-center">
+      <i class="pi pi-exclamation-triangle text-2xl text-color-secondary"></i>
+      <span class="text-color-secondary">No se pudieron cargar los indicadores de desempeño.</span>
+    </div>
+  </p-card>
+} @else if (datos(); as d) {
+  <div class="grid">
+    <!-- Cobertura -->
+    <div class="col-12 lg:col-6">
+      <p-card styleClass="h-full">
+        <ng-template #title>
+          <div class="flex flex-column gap-1">
+            <span class="text-lg font-semibold">Cobertura</span>
+            <span class="text-sm font-normal text-color-secondary">¿Llega a donde tiene que llegar?</span>
+          </div>
+        </ng-template>
+        <div class="grid">
+          <div class="col-6">
+            <div class="flex flex-column gap-1 p-3 border-round surface-100">
+              <span class="text-xs text-color-secondary">Reportes</span>
+              <span class="text-2xl font-semibold">{{ d.cobertura.reportes }}</span>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="flex flex-column gap-1 p-3 border-round surface-100">
+              <span class="text-xs text-color-secondary">Con distrito resuelto</span>
+              <span class="text-2xl font-semibold">{{ porcentaje(d.cobertura.porcentajeUbicado) }}</span>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="flex flex-column gap-1 p-3 border-round surface-100">
+              <span class="text-xs text-color-secondary">Distritos alcanzados</span>
+              <span class="text-2xl font-semibold">{{ d.cobertura.distritos }}</span>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="flex flex-column gap-1 p-3 border-round surface-100">
+              <span class="text-xs text-color-secondary">Barrios alcanzados</span>
+              <span class="text-2xl font-semibold">{{ d.cobertura.barrios }}</span>
+            </div>
+          </div>
+        </div>
+      </p-card>
+    </div>
+
+    <!-- Oportunidad -->
+    <div class="col-12 lg:col-6">
+      <p-card styleClass="h-full">
+        <ng-template #title>
+          <div class="flex flex-column gap-1">
+            <span class="text-lg font-semibold">Oportunidad</span>
+            <span class="text-sm font-normal text-color-secondary">¿Avisa a tiempo? Mediana y promedio.</span>
+          </div>
+        </ng-template>
+        <div class="flex flex-column gap-3">
+          @for (fila of tiempos(); track fila.etiqueta) {
+            <div class="flex align-items-center justify-content-between gap-3">
+              <div class="flex flex-column">
+                <span class="font-medium">{{ fila.etiqueta }}</span>
+                <span class="text-xs text-color-secondary">{{ fila.ayuda }} · {{ casos(fila.tiempo) }}</span>
+              </div>
+              <div class="flex flex-column align-items-end">
+                <span class="text-xl font-semibold">{{ duracion(fila.tiempo.mediana) }}</span>
+                <span class="text-xs text-color-secondary">prom. {{ duracion(fila.tiempo.promedio) }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      </p-card>
+    </div>
+
+    <!-- Ocurrencia -->
+    <div class="col-12 lg:col-6">
+      <p-card styleClass="h-full">
+        <ng-template #title>
+          <div class="flex flex-column gap-1">
+            <span class="text-lg font-semibold">Ocurrencia</span>
+            <span class="text-sm font-normal text-color-secondary">¿Lo que avisa se confirma en el terreno?</span>
+          </div>
+        </ng-template>
+        <div class="grid">
+          <div class="col-4">
+            <div class="flex flex-column gap-1 p-3 border-round surface-100">
+              <span class="text-xs text-color-secondary">Alertas</span>
+              <span class="text-2xl font-semibold">{{ d.ocurrencia.alertas }}</span>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="flex flex-column gap-1 p-3 border-round surface-100">
+              <span class="text-xs text-color-secondary">Verificadas</span>
+              <span class="text-2xl font-semibold">{{ d.ocurrencia.verificadas }}</span>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="flex flex-column gap-1 p-3 border-round surface-100">
+              <span class="text-xs text-color-secondary">Tasa de confirmación</span>
+              <span class="text-2xl font-semibold">{{ porcentaje(d.ocurrencia.tasaConfirmacion) }}</span>
+            </div>
+          </div>
+        </div>
+        @if (d.ocurrencia.porResultado.length > 0) {
+          <div class="flex flex-wrap gap-2 mt-2">
+            @for (fila of d.ocurrencia.porResultado; track fila.resultado) {
+              <p-tag
+                [severity]="resultadoSeveridad(fila.resultado)"
+                [value]="resultadoLabel(fila.resultado) + ': ' + fila.cantidad"
+              />
+            }
+          </div>
+        }
+        <small class="block mt-3 text-color-secondary">
+          Confirmadas sobre las alertas con resultado (confirmadas, no confirmadas y reportes no válidos). "Sin
+          verificar" no cuenta: no dice si el aviso era cierto.
+        </small>
+      </p-card>
+    </div>
+
+    <!-- Sostenibilidad -->
+    <div class="col-12 lg:col-6">
+      <p-card styleClass="h-full">
+        <ng-template #title>
+          <div class="flex flex-column gap-1">
+            <span class="text-lg font-semibold">Sostenibilidad</span>
+            <span class="text-sm font-normal text-color-secondary">¿La gente sigue reportando?</span>
+          </div>
+        </ng-template>
+        <div class="flex gap-4 mb-3">
+          <div class="flex flex-column">
+            <span class="text-xs text-color-secondary">Personas que reportaron</span>
+            <span class="text-2xl font-semibold">{{ d.sostenibilidad.reportantes }}</span>
+          </div>
+          <div class="flex flex-column">
+            <span class="text-xs text-color-secondary">Reportaron más de una vez</span>
+            <span class="text-2xl font-semibold">{{ d.sostenibilidad.reportantesRepetidos }}</span>
+          </div>
+        </div>
+        @if (d.sostenibilidad.semanas.length > 0) {
+          <div style="height: 12rem">
+            <p-chart type="bar" [data]="semanasData()" [options]="semanasOpciones()" height="100%" />
+          </div>
+        }
+      </p-card>
+    </div>
+  </div>
+}

@@ -1,0 +1,120 @@
+<div class="flex flex-column gap-3">
+  <!-- Picos: siguen el período del filtro -->
+  <p-card>
+    <ng-template #title>
+      <div class="flex flex-column gap-1">
+        <span class="text-lg font-semibold">Picos de reportes</span>
+        <span class="text-sm font-normal text-color-secondary">
+          Distritos donde la semana superó lo habitual (umbral del motor de criticidad). Se detectan al llegar cada
+          reporte y se avisan una vez por distrito y semana.
+        </span>
+      </div>
+    </ng-template>
+    @if (loadingPicos()) {
+      <p-skeleton height="8rem" borderRadius="8px" />
+    } @else if (errorPicos()) {
+      <span class="text-color-secondary">No se pudieron cargar los picos.</span>
+    } @else if (picos().length === 0) {
+      <span class="text-color-secondary">Ningún pico en el período.</span>
+    } @else {
+      <p-table [value]="picos()" [tableStyle]="{ 'min-width': '40rem' }" styleClass="p-datatable-sm">
+        <ng-template #header>
+          <tr>
+            <th>Distrito</th>
+            <th>Semana del</th>
+            <th class="text-right">Reportes 7 días</th>
+            <th class="text-right">Promedio habitual</th>
+            <th class="text-right">Umbral</th>
+            <th>Detectado</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-pico>
+          <tr>
+            <td class="font-medium">{{ lugar(pico.departamento, pico.distrito) }}</td>
+            <td>{{ semana(pico.semana) }}</td>
+            <td class="text-right"><p-tag severity="danger" [value]="'' + pico.reportesVentana" /></td>
+            <td class="text-right">{{ pico.mediaBase }} / semana</td>
+            <td class="text-right" pTooltip="Veces sobre lo habitual · mínimo de reportes" tooltipPosition="top">
+              ×{{ pico.factorUmbral }} · mín. {{ pico.minReportes }}
+            </td>
+            <td>
+              {{ pico.fechaCreacion | date: 'dd/MM/yy HH:mm' }}
+              @if (pico.reporteCodigoPublico) {
+                <span class="text-xs text-color-secondary">({{ pico.reporteCodigoPublico }})</span>
+              }
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
+    }
+  </p-card>
+
+  <!-- Zonas recurrentes: ventana propia en meses -->
+  <p-card>
+    <ng-template #title>
+      <div class="flex flex-column md:flex-row md:align-items-center md:justify-content-between gap-2">
+        <div class="flex flex-column gap-1">
+          <span class="text-lg font-semibold">Zonas recurrentes</span>
+          <span class="text-sm font-normal text-color-secondary">
+            Barrios que vuelven a reportar: ordenados por cantidad de meses distintos con reportes. No depende del
+            período del filtro.
+          </span>
+        </div>
+        <p-select
+          [options]="opcionesMeses"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="meses()"
+          (ngModelChange)="cambiarMeses($event)"
+          ariaLabel="Ventana de recurrencia"
+        />
+      </div>
+    </ng-template>
+    @if (loadingZonas()) {
+      <p-skeleton height="16rem" borderRadius="8px" />
+    } @else if (errorZonas()) {
+      <span class="text-color-secondary">No se pudieron cargar las zonas.</span>
+    } @else if (zonas(); as z) {
+      @if (z.zonas.length === 0) {
+        <span class="text-color-secondary">Sin reportes ubicados en la ventana.</span>
+      } @else {
+        <p-table
+          [value]="z.zonas"
+          [paginator]="z.zonas.length > 15"
+          [rows]="15"
+          [tableStyle]="{ 'min-width': '48rem' }"
+          styleClass="p-datatable-sm"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Barrio</th>
+              <th>Distrito</th>
+              <th class="text-right">Meses con reportes</th>
+              <th class="text-right">Reportes</th>
+              <th class="text-right">Personas</th>
+              <th class="text-right">Alertas</th>
+              <th>Último</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-zona>
+            <tr>
+              <td class="font-medium">{{ zona.barrio ?? 'Sin barrio' }}</td>
+              <td>{{ lugar(zona.departamento, zona.distrito) }}</td>
+              <td class="text-right">{{ zona.mesesConReportes }} / {{ z.meses }}</td>
+              <td class="text-right">{{ zona.reportes }}</td>
+              <td class="text-right">{{ zona.personas }}</td>
+              <td class="text-right">{{ zona.alertas }}</td>
+              <td>{{ zona.ultimoReporte | date: 'dd/MM/yy' }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+      @if (z.reportesSinUbicacion > 0) {
+        <small class="block mt-2 text-color-secondary">
+          {{ z.reportesSinUbicacion }} reportes de la ventana no tienen distrito (la geocodificación no lo resolvió) y no
+          entran en esta tabla.
+        </small>
+      }
+    }
+  </p-card>
+</div>

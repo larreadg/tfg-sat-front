@@ -93,3 +93,130 @@ export interface AnalisisFiltros {
   desde?: string;
   hasta?: string;
 }
+
+// --- Vigilancia (Fase 4): pestañas Fuentes, Zonas, Malestar y Desempeño ---
+
+/** Señales de la encuesta v2 que se comparan entre grupos. */
+export type Senal = 'color' | 'particulas' | 'olor' | 'sabor' | 'servicio' | 'malestar';
+
+export interface ConteoSenal {
+  con: number;
+  /** Reportes que respondieron la pregunta (denominador del porcentaje). */
+  respondidas: number;
+  porcentaje: number | null;
+}
+
+export interface GrupoPerfil {
+  clave: string;
+  etiqueta: string;
+  reportes: number;
+  criticidadPromedio: number | null;
+  senales: Record<Senal, ConteoSenal>;
+}
+
+/** B4.1: perfil de señales por fuente del agua. */
+export interface PerfilFuentes {
+  periodo: { desde: string; hasta: string };
+  totalReportes: number;
+  porFuente: GrupoPerfil[];
+  porCategoria: GrupoPerfil[];
+}
+
+export interface ZonaRecurrente {
+  departamento: string | null;
+  distrito: string;
+  barrio: string | null;
+  reportes: number;
+  mesesConReportes: number;
+  personas: number;
+  alertas: number;
+  ultimoReporte: string;
+}
+
+/** B4.2: zonas que vuelven a reportar. */
+export interface Recurrencia {
+  meses: number;
+  desde: string;
+  zonas: ZonaRecurrente[];
+  reportesSinUbicacion: number;
+}
+
+export interface DiaMalestar {
+  fecha: string;
+  reportes: number;
+  conMalestar: number;
+}
+
+export interface DistritoMalestar {
+  departamento: string | null;
+  distrito: string | null;
+  reportes: number;
+  conMalestar: number;
+  porcentaje: number | null;
+}
+
+/** B4.3: vigilancia de malestar. */
+export interface Malestar {
+  periodo: { desde: string; hasta: string };
+  totalReportes: number;
+  respondieron: number;
+  conMalestar: number;
+  serie: DiaMalestar[];
+  porDistrito: DistritoMalestar[];
+}
+
+/** Tiempos en minutos. */
+export interface Tiempo {
+  promedio: number | null;
+  mediana: number | null;
+  casos: number;
+}
+
+export interface SemanaDesempeno {
+  semana: string;
+  reportes: number;
+  reportantes: number;
+}
+
+/** B4.4: desempeño del sistema. */
+export interface Desempeno {
+  periodo: { desde: string; hasta: string };
+  cobertura: {
+    reportes: number;
+    conDistrito: number;
+    porcentajeUbicado: number | null;
+    distritos: number;
+    barrios: number;
+  };
+  oportunidad: {
+    reporteAAlerta: Tiempo;
+    alertaARevision: Tiempo;
+    alertaACierre: Tiempo;
+  };
+  ocurrencia: {
+    alertas: number;
+    porResultado: { resultado: string; cantidad: number }[];
+    verificadas: number;
+    confirmadas: number;
+    tasaConfirmacion: number | null;
+  };
+  sostenibilidad: {
+    reportantes: number;
+    reportantesRepetidos: number;
+    semanas: SemanaDesempeno[];
+  };
+}
+
+/** B4.5: pico de reportes detectado en un distrito. */
+export interface Pico {
+  id: number;
+  departamento: string | null;
+  distrito: string;
+  semana: string;
+  reportesVentana: number;
+  mediaBase: number;
+  factorUmbral: number;
+  minReportes: number;
+  reporteCodigoPublico: string | null;
+  fechaCreacion: string;
+}

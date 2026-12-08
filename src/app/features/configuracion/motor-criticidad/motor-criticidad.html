@@ -908,6 +908,49 @@
           </div>
 
           <div class="barra-factor flex align-items-center px-3 py-2 border-round mb-3">
+            <span class="font-semibold text-color">Picos de reportes</span>
+          </div>
+
+          <div class="flex flex-column md:flex-row gap-3 mb-4">
+            <div class="flex-1">
+              <label for="picoFactor" class="block text-sm font-medium mb-2">Veces sobre lo habitual</label>
+              <p-inputnumber
+                inputId="picoFactor"
+                formControlName="picoFactor"
+                mode="decimal"
+                [min]="1"
+                [max]="10"
+                [step]="0.5"
+                [minFractionDigits]="0"
+                [maxFractionDigits]="2"
+                [showButtons]="true"
+                [fluid]="true"
+              />
+              <small class="text-color-secondary">
+                Un distrito está en pico cuando los reportes de los últimos 7 días superan este múltiplo del promedio
+                semanal de las 8 semanas anteriores.
+              </small>
+            </div>
+
+            <div class="flex-1">
+              <label for="picoMinReportes" class="block text-sm font-medium mb-2">Mínimo de reportes</label>
+              <p-inputnumber
+                inputId="picoMinReportes"
+                formControlName="picoMinReportes"
+                mode="decimal"
+                [min]="1"
+                [max]="100"
+                [showButtons]="true"
+                [fluid]="true"
+              />
+              <small class="text-color-secondary">
+                Piso para no marcar un pico con dos reportes en un distrito que casi nunca reporta. Se avisa una vez por
+                distrito y semana (evento de notificación "Pico de reportes").
+              </small>
+            </div>
+          </div>
+
+          <div class="barra-factor flex align-items-center px-3 py-2 border-round mb-3">
             <span class="font-semibold text-color">Límites anti-abuso</span>
           </div>
 
