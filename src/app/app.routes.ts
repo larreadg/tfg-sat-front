@@ -74,6 +74,13 @@ export const routes: Routes = [
         data: { title: 'Análisis' }
       },
       {
+        path: 'guia-parametros',
+        loadComponent: () =>
+          import('./features/guia-parametros/guia-parametros').then((m) => m.GuiaParametros),
+        canActivate: [permisoGuard(permiso(RECURSO.MUESTRA_LABORATORIO, 'ver'))],
+        data: { title: 'Guía de parámetros' }
+      },
+      {
         path: 'encuestas',
         loadComponent: () => import('./features/encuestas/encuestas').then((m) => m.Encuestas),
         canActivate: [permisoGuard(permiso(RECURSO.ENCUESTA, 'ver'))],

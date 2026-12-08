@@ -33,6 +33,11 @@ import { canalIcono, canalLabel, nivelLabel, nivelSeveridad } from '../../../sha
 import { SeguimientoComentarios } from './seguimiento-comentarios/seguimiento-comentarios';
 import { SeguimientoArchivos } from './seguimiento-archivos/seguimiento-archivos';
 import { SeguimientoTareas } from './seguimiento-tareas/seguimiento-tareas';
+import { SeguimientoLaboratorio } from './seguimiento-laboratorio/seguimiento-laboratorio';
+import { LaboratorioService } from '../../../core/services/laboratorio.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { ResumenLaboratorio } from '../../../core/models/laboratorio.model';
+import { permiso, RECURSO } from '../../../core/models/permiso.model';
 import { SeguimientoResumen } from '../../../core/models/alerta-seguimiento.model';
 
 /**
@@ -72,7 +77,8 @@ import { SeguimientoResumen } from '../../../core/models/alerta-seguimiento.mode
     EstadoAnalisisTag,
     SeguimientoComentarios,
     SeguimientoArchivos,
-    SeguimientoTareas
+    SeguimientoTareas,
+    SeguimientoLaboratorio
   ],
   templateUrl: './alerta-detalle.html',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -85,6 +91,12 @@ export class AlertaDetalle {
   private readonly breadcrumbService = inject(BreadcrumbService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly laboratorioService = inject(LaboratorioService);
+
+  /** Pestaña Laboratorio (Fase 5): ADMIN y ORGANISMO tienen `muestra_laboratorio.ver`. */
+  readonly puedeVerLaboratorio = inject(AuthService).tienePermiso(permiso(RECURSO.MUESTRA_LABORATORIO, 'ver'));
+  /** Contador de la pestaña; en rojo si hay algo fuera de norma. */
+  readonly resumenLaboratorio = signal<ResumenLaboratorio | null>(null);
 
   readonly alertaId = Number(this.route.snapshot.paramMap.get('id'));
 
@@ -250,6 +262,21 @@ export class AlertaDetalle {
     this.refrescarResumen();
   }
 
+  alCambiarMuestras(resumen: ResumenLaboratorio): void {
+    this.resumenLaboratorio.set(resumen);
+  }
+
+  private cargarResumenLaboratorio(id: number): void {
+    if (!this.puedeVerLaboratorio) {
+      return;
+    }
+    this.laboratorioService.listarMuestras(id).subscribe({
+      next: (res) => this.resumenLaboratorio.set(res.data?.resumen ?? null),
+      // Un contador que no llega no merece un cartel de error.
+      error: () => this.resumenLaboratorio.set(null)
+    });
+  }
+
   seleccionarDesdeMapa(punto: PuntoMapa): void {
     // Sin `enfoque`: el pin clickeado ya está a la vista.
     // El círculo del área también es un punto: no tiene id y no se selecciona.
@@ -301,6 +328,7 @@ export class AlertaDetalle {
         const detalle = res.data ?? null;
         this.detalle.set(detalle);
         this.resumenSeguimiento.set(detalle?.seguimiento ?? null);
+        this.cargarResumenLaboratorio(id);
         this.breadcrumbService.publicar(etiquetaBreadcrumb(detalle, this.alertaId));
         // Arranca en el reporte más crítico: es el que explica el nivel de la alerta.
         this.seleccionadoId.set(reporteMasCritico(detalle));
@@ -330,7 +358,7 @@ function reporteMasCritico(detalle: AlertaDetalleModel | null): number | null {
 }
 
 /** Pestañas del modal. `reportes` es la de siempre: el mapa y su lista. */
-type ClaveTab = 'reportes' | 'seguimiento' | 'archivos' | 'tareas';
+type ClaveTab = 'reportes' | 'seguimiento' | 'archivos' | 'tareas' | 'laboratorio';
 
 /**
  * Último escalón del breadcrumb: el código del reporte que originó la alerta,

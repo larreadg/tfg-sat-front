@@ -38,7 +38,9 @@ export const RECURSO = {
    * Bitácora de auditoría. Su única acción es `ver`: el registro es inmutable y
    * el back no expone ningún endpoint para crearlo, editarlo ni borrarlo.
    */
-  AUDITORIA: 'auditoria'
+  AUDITORIA: 'auditoria',
+  /** Muestras de laboratorio de una alerta y guía del Anexo III (Fase 5). Sin `editar`. */
+  MUESTRA_LABORATORIO: 'muestra_laboratorio'
 } as const;
 
 export type Recurso = (typeof RECURSO)[keyof typeof RECURSO];

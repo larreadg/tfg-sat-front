@@ -15,6 +15,8 @@ import { TextareaModule } from 'primeng/textarea';
 import { AlertasService } from '../../core/services/alertas.service';
 import { OrganismosService } from '../../core/services/organismos.service';
 import { DerivacionSugerida, Organismo } from '../../core/models/organismo.model';
+import { LaboratorioService } from '../../core/services/laboratorio.service';
+import { ResumenLaboratorio } from '../../core/models/laboratorio.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ApiResponse } from '../../core/models/api-response.model';
 import {
@@ -123,6 +125,8 @@ export class Alertas {
   readonly puedeEditar = this.authService.tienePermiso(permiso(RECURSO.ALERTA, 'editar'));
   /** El selector de derivación y el filtro por organismo necesitan el catálogo. */
   readonly puedeVerOrganismos = this.authService.tienePermiso(permiso(RECURSO.ORGANISMO, 'ver'));
+  readonly puedeVerLaboratorio = this.authService.tienePermiso(permiso(RECURSO.MUESTRA_LABORATORIO, 'ver'));
+  private readonly laboratorioService = inject(LaboratorioService);
 
   private readonly organismosService = inject(OrganismosService);
   readonly organismos = signal<Organismo[]>([]);
@@ -183,6 +187,8 @@ export class Alertas {
   organismoSeleccionado: number | null = null;
   readonly sugerencia = signal<DerivacionSugerida | null>(null);
   readonly cargandoSugerencia = signal(false);
+  /** B5.3: resumen de laboratorio de la alerta, para sugerir el resultado al cerrar. */
+  readonly laboratorio = signal<ResumenLaboratorio | null>(null);
   observacion = '';
 
   /** Estados a los que puede transicionar la alerta en edición. */
@@ -355,15 +361,57 @@ export class Alertas {
     this.resultadoSeleccionado = null;
     this.organismoSeleccionado = null;
     this.sugerencia.set(null);
+    this.laboratorio.set(null);
     this.observacion = '';
     this.dialogVisible.set(true);
     this.pedirSugerencia();
+    this.pedirLaboratorio(alerta.id);
   }
 
   /** Al cambiar el destino, el resultado elegido puede dejar de valer: se limpia. */
   alCambiarTransicion(): void {
     this.resultadoSeleccionado = null;
     this.pedirSugerencia();
+    this.preseleccionarPorLaboratorio();
+  }
+
+  /**
+   * B5.3: si la alerta tiene algún parámetro fuera de norma, al cerrar se
+   * preselecciona "Confirmado por laboratorio". Es una sugerencia: el analista
+   * puede cambiarla. Sin el permiso o si falla, el diálogo sigue igual.
+   */
+  private pedirLaboratorio(alertaId: number): void {
+    if (!this.puedeVerLaboratorio) {
+      return;
+    }
+    this.laboratorioService.listarMuestras(alertaId).subscribe({
+      next: (res) => {
+        this.laboratorio.set(res.data?.resumen ?? null);
+        this.preseleccionarPorLaboratorio();
+      },
+      error: () => this.laboratorio.set(null)
+    });
+  }
+
+  private preseleccionarPorLaboratorio(): void {
+    const sugerido = this.laboratorio()?.sugerenciaResultado ?? null;
+    if (
+      sugerido &&
+      this.resultadoSeleccionado === null &&
+      resultadosPara(this.transicionSeleccionada).includes(sugerido)
+    ) {
+      this.resultadoSeleccionado = sugerido;
+    }
+  }
+
+  /** Texto de la sugerencia de laboratorio, solo si aplica al destino elegido. */
+  avisoLaboratorio(): string | null {
+    const lab = this.laboratorio();
+    if (!lab?.sugerenciaResultado || !resultadosPara(this.transicionSeleccionada).includes(lab.sugerenciaResultado)) {
+      return null;
+    }
+    const n = lab.fueraDeNorma;
+    return `Laboratorio: ${n} ${n === 1 ? 'resultado' : 'resultados'} fuera del Anexo III (${lab.parametrosFueraDeNorma.join(', ')}). Se sugiere "Confirmado por laboratorio".`;
   }
 
   esDerivacion(estado: EstadoAlerta | null): boolean {

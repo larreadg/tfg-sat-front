@@ -129,6 +129,19 @@
               }
             </span>
           </p-tab>
+          @if (puedeVerLaboratorio) {
+            <p-tab value="laboratorio">
+              <span class="flex align-items-center gap-2">
+                <i class="pi pi-sliders-h" aria-hidden="true"></i>
+                <span class="white-space-nowrap">Laboratorio</span>
+                @if (resumenLaboratorio(); as l) {
+                  @if (l.muestras > 0) {
+                    <p-badge [value]="l.muestras" [severity]="l.fueraDeNorma > 0 ? 'danger' : 'secondary'" />
+                  }
+                }
+              </span>
+            </p-tab>
+          }
         </p-tablist>
 
         <p-tabpanels>
@@ -218,6 +231,14 @@
               <app-seguimiento-archivos [alertaId]="d.id" (adjuntosCambiaron)="alCambiarAdjuntos()" />
             </ng-template>
           </p-tabpanel>
+
+          @if (puedeVerLaboratorio) {
+            <p-tabpanel value="laboratorio">
+              <ng-template #content>
+                <app-seguimiento-laboratorio [alertaId]="d.id" (muestrasCambiaron)="alCambiarMuestras($event)" />
+              </ng-template>
+            </p-tabpanel>
+          }
         </p-tabpanels>
       </p-tabs>
     </div>

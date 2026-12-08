@@ -74,6 +74,12 @@ export class MainLayout {
     { label: 'Alertas', icon: 'pi pi-bell', routerLink: '/alertas', permiso: permiso(RECURSO.ALERTA, 'ver') },
     { label: 'Mapa', icon: 'pi pi-map-marker', routerLink: '/mapa', permiso: permiso(RECURSO.REPORTE, 'ver') },
     { label: 'Análisis', icon: 'pi pi-chart-bar', routerLink: '/analisis', permiso: permiso(RECURSO.REPORTE, 'ver') },
+    {
+      label: 'Guía de parámetros',
+      icon: 'pi pi-book',
+      routerLink: '/guia-parametros',
+      permiso: permiso(RECURSO.MUESTRA_LABORATORIO, 'ver')
+    },
     { label: 'Encuestas', icon: 'pi pi-list-check', routerLink: '/encuestas', permiso: permiso(RECURSO.ENCUESTA, 'ver') },
     {
       label: 'Zonas de riesgo',

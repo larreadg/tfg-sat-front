@@ -1,0 +1,78 @@
+<div class="flex flex-column gap-4">
+  <div class="flex flex-column gap-2">
+    <h1 class="text-2xl font-semibold m-0">Guía de parámetros</h1>
+    <p class="text-color-secondary m-0">
+      Límites de calidad del agua potable del {{ norma() || 'Reglamento de Calidad del ERSSAN, Anexo III' }}, que
+      reglamenta la Ley 1614/2000. Son los valores contra los que se evalúan las muestras de laboratorio de una alerta.
+    </p>
+  </div>
+
+  <p-message severity="info" icon="pi pi-info-circle">
+    Para el sabor y el olor el propio límite es que el agua sea aceptable para la mayoría de los consumidores: la
+    percepción de quien reporta es el criterio de la norma. Los valores se transcribieron tal como figuran en el texto
+    oficial; la columna "Recomendado" corresponde a las Guías de la OPS/OMS.
+  </p-message>
+
+  @if (loading()) {
+    <p-skeleton height="20rem" borderRadius="8px" />
+  } @else if (error()) {
+    <p-card>
+      <div class="flex flex-column align-items-center gap-2 py-4 text-center">
+        <i class="pi pi-exclamation-triangle text-2xl text-color-secondary"></i>
+        <span class="text-color-secondary">No se pudo cargar el catálogo de parámetros.</span>
+      </div>
+    </p-card>
+  } @else {
+    @for (s of secciones(); track s.seccion) {
+      <p-card>
+        <ng-template #title>
+          <span class="text-lg font-semibold">{{ s.titulo }}</span>
+        </ng-template>
+        <p-table
+          [value]="s.filas"
+          rowGroupMode="subheader"
+          groupRowsBy="grupo"
+          styleClass="p-datatable-sm"
+          [tableStyle]="{ 'min-width': '48rem' }"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Parámetro</th>
+              <th>Unidad</th>
+              <th class="text-right">Límite admisible</th>
+              <th class="text-right">Recomendado</th>
+              <th>Frecuencia de muestreo</th>
+            </tr>
+          </ng-template>
+          <ng-template #groupheader let-p>
+            <tr>
+              <td colspan="5" class="font-semibold surface-100">{{ p.grupo }}</td>
+            </tr>
+          </ng-template>
+          <ng-template #body let-p>
+            <tr>
+              <td>
+                <span class="font-medium">{{ p.nombre }}</span>
+                @if (!p.admiteResultado) {
+                  <p-tag severity="secondary" value="Criterio anual" styleClass="ml-2" />
+                }
+                @if (p.observacion) {
+                  <small class="block text-color-secondary">{{ p.observacion }}</small>
+                }
+                @if (notaDelSistema(p.codigo); as nota) {
+                  <small class="block text-orange-600">
+                    <i class="pi pi-exclamation-triangle mr-1"></i>{{ nota }}
+                  </small>
+                }
+              </td>
+              <td>{{ p.unidad ?? '—' }}</td>
+              <td class="text-right font-medium">{{ p.limiteTexto }}</td>
+              <td class="text-right">{{ p.recomendadoTexto }}</td>
+              <td>{{ p.frecuencia }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </p-card>
+    }
+  }
+</div>

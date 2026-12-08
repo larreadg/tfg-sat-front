@@ -1,0 +1,238 @@
+<p-confirmdialog [style]="{ width: '28rem' }" />
+
+@if (loading()) {
+  <div class="flex flex-column gap-3">
+    <p-skeleton height="3rem" borderRadius="8px" />
+    <p-skeleton height="10rem" borderRadius="8px" />
+  </div>
+} @else if (error()) {
+  <div class="flex flex-column align-items-center gap-2 py-4 text-center">
+    <i class="pi pi-exclamation-triangle text-2xl text-color-secondary"></i>
+    <span class="text-color-secondary">No se pudieron cargar las muestras de laboratorio.</span>
+  </div>
+} @else {
+  <div class="flex flex-column gap-3">
+    <div class="flex flex-column md:flex-row md:align-items-center md:justify-content-between gap-2">
+      <small class="text-color-secondary">
+        Resultados evaluados contra el {{ norma() }}.
+        <a routerLink="/guia-parametros" class="text-primary no-underline">Ver la guía de parámetros</a>.
+      </small>
+      @if (puedeCargar) {
+        <p-button label="Cargar muestra" icon="pi pi-plus" [rounded]="true" size="small" (onClick)="abrirCarga()" />
+      }
+    </div>
+
+    @if (resumen(); as r) {
+      @if (r.fueraDeNorma > 0) {
+        <p-message severity="warn" icon="pi pi-exclamation-triangle">
+          {{ r.fueraDeNorma }} {{ r.fueraDeNorma === 1 ? 'resultado fuera' : 'resultados fuera' }} de norma:
+          {{ r.parametrosFueraDeNorma.join(', ') }}. Al cerrar la alerta se sugiere "Confirmado por laboratorio".
+        </p-message>
+      }
+    }
+
+    @if (muestras().length === 0) {
+      <div class="flex flex-column align-items-center gap-2 py-5 text-center">
+        <i class="pi pi-sliders-h text-2xl text-color-secondary"></i>
+        <span class="text-color-secondary">Todavía no hay muestras de laboratorio para esta alerta.</span>
+      </div>
+    }
+
+    @for (m of muestras(); track m.id) {
+      <div class="border-1 surface-border border-round p-3 flex flex-column gap-2">
+        <div class="flex align-items-start justify-content-between gap-2">
+          <div class="flex flex-column gap-1">
+            <span class="font-semibold">
+              {{ fechaTexto(m.fechaMuestra) }} · {{ m.puntoMuestreo }}
+            </span>
+            <small class="text-color-secondary">
+              {{ m.laboratorio }} · cargada por {{ m.cargadaPor.nombreCompleto }} el
+              {{ m.fechaCreacion | date: 'dd/MM/yy HH:mm' }}
+            </small>
+            @if (m.observacion) {
+              <small class="text-color-secondary white-space-pre-line">{{ m.observacion }}</small>
+            }
+          </div>
+          <div class="flex align-items-center gap-2">
+            <p-tag
+              [severity]="m.fueraDeNorma > 0 ? 'danger' : 'success'"
+              [value]="m.fueraDeNorma > 0 ? m.fueraDeNorma + ' fuera de norma' : 'Cumple'"
+            />
+            @if (puedeEliminar) {
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                [rounded]="true"
+                ariaLabel="Eliminar muestra"
+                pTooltip="Eliminar muestra"
+                tooltipPosition="left"
+                [loading]="eliminando() === m.id"
+                (onClick)="confirmarEliminar(m)"
+              />
+            }
+          </div>
+        </div>
+
+        <p-table [value]="m.resultados" styleClass="p-datatable-sm" [tableStyle]="{ 'min-width': '32rem' }">
+          <ng-template #header>
+            <tr>
+              <th>Parámetro</th>
+              <th class="text-right">Resultado</th>
+              <th class="text-right">Límite admisible</th>
+              <th class="text-right">Evaluación</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-r>
+            <tr>
+              <td>
+                <span class="font-medium">{{ r.nombre }}</span>
+                <small class="block text-color-secondary">{{ r.grupo }}</small>
+              </td>
+              <td class="text-right">{{ valorTexto(r) }}</td>
+              <td class="text-right">{{ r.limiteTexto }}{{ r.unidad && r.aceptable === null ? ' ' + r.unidad : '' }}</td>
+              <td class="text-right">
+                <p-tag [severity]="severidadCumple(r.cumple)" [value]="textoCumple(r.cumple)" />
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    }
+  </div>
+}
+
+<p-dialog
+  header="Cargar muestra de laboratorio"
+  [modal]="true"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [style]="{ width: '50rem' }"
+  [breakpoints]="{ '960px': '95vw' }"
+  [draggable]="false"
+>
+  <div class="flex flex-column gap-3">
+    <div class="grid formgrid">
+      <div class="field col-12 md:col-4">
+        <label for="lab-fecha" class="block text-sm font-medium mb-2">Fecha de la toma</label>
+        <p-datepicker
+          inputId="lab-fecha"
+          [(ngModel)]="fecha"
+          dateFormat="dd/mm/yy"
+          [maxDate]="hoy"
+          [readonlyInput]="true"
+          styleClass="w-full"
+          appendTo="body"
+        />
+      </div>
+      <div class="field col-12 md:col-8">
+        <label for="lab-punto" class="block text-sm font-medium mb-2">Punto de muestreo</label>
+        <input
+          id="lab-punto"
+          pInputText
+          class="w-full"
+          maxlength="200"
+          [(ngModel)]="puntoMuestreo"
+          placeholder="Ej.: canilla de la cocina de la escuela"
+        />
+      </div>
+      <div class="field col-12">
+        <label for="lab-laboratorio" class="block text-sm font-medium mb-2">Laboratorio</label>
+        <input id="lab-laboratorio" pInputText class="w-full" maxlength="200" [(ngModel)]="laboratorio" />
+      </div>
+    </div>
+
+    <div class="flex flex-column gap-2">
+      <span class="text-sm font-medium">Resultados</span>
+      @for (fila of filas(); track fila.clave) {
+        <div class="flex flex-column md:flex-row md:align-items-start gap-2">
+          <div class="flex-1">
+            <p-select
+              [options]="opcionesParametro()"
+              optionLabel="label"
+              optionValue="value"
+              [(ngModel)]="fila.parametroId"
+              (onChange)="alCambiarParametro(fila)"
+              [filter]="true"
+              filterBy="label"
+              placeholder="Parámetro"
+              styleClass="w-full"
+              appendTo="body"
+              ariaLabel="Parámetro"
+            />
+            @if (parametro(fila.parametroId); as p) {
+              <small class="block mt-1 text-color-secondary">
+                Límite admisible: {{ p.limiteTexto }}{{ p.unidad ? ' ' + p.unidad : '' }}
+              </small>
+            }
+          </div>
+          <div class="md:w-15rem">
+            @if (parametro(fila.parametroId); as p) {
+              @if (p.cualitativo) {
+                <p-select
+                  [options]="opcionesAceptable"
+                  optionLabel="label"
+                  optionValue="value"
+                  [(ngModel)]="fila.aceptable"
+                  placeholder="¿Aceptable?"
+                  styleClass="w-full"
+                  appendTo="body"
+                  ariaLabel="Resultado"
+                />
+              } @else {
+                <p-inputnumber
+                  [(ngModel)]="fila.valor"
+                  mode="decimal"
+                  locale="es-PY"
+                  [min]="0"
+                  [minFractionDigits]="0"
+                  [maxFractionDigits]="4"
+                  [suffix]="p.unidad ? ' ' + p.unidad : ''"
+                  placeholder="Valor"
+                  [fluid]="true"
+                  ariaLabel="Valor medido"
+                />
+              }
+            }
+          </div>
+          <p-button
+            icon="pi pi-times"
+            severity="secondary"
+            [text]="true"
+            [rounded]="true"
+            ariaLabel="Quitar parámetro"
+            [disabled]="filas().length === 1"
+            (onClick)="quitarFila(fila.clave)"
+          />
+        </div>
+      }
+      <div>
+        <p-button label="Agregar parámetro" icon="pi pi-plus" [text]="true" size="small" (onClick)="agregarFila()" />
+      </div>
+    </div>
+
+    <div class="field mb-0">
+      <label for="lab-observacion" class="block text-sm font-medium mb-2">Observación (opcional)</label>
+      <textarea
+        id="lab-observacion"
+        pTextarea
+        rows="2"
+        class="w-full"
+        maxlength="1000"
+        [(ngModel)]="observacion"
+      ></textarea>
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="dialogVisible.set(false)" />
+    <p-button
+      label="Guardar"
+      icon="pi pi-check"
+      [rounded]="true"
+      [loading]="guardando()"
+      [disabled]="!puedeGuardar()"
+      (onClick)="guardar()"
+    />
+  </ng-template>
+</p-dialog>

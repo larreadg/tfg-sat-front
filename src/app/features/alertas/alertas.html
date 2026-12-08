@@ -339,6 +339,11 @@
               placeholder="¿Qué se encontró?"
               styleClass="w-full"
             />
+            @if (avisoLaboratorio(); as aviso) {
+              <small class="block mt-1 text-orange-600">
+                <i class="pi pi-exclamation-triangle mr-1"></i>{{ aviso }}
+              </small>
+            }
             <small class="block mt-1 text-color-secondary">
               {{ ayudaResultado(resultadoSeleccionado) || 'Obligatorio para cerrar o descartar: con este dato se mide cuántas alertas se confirman.' }}
             </small>
