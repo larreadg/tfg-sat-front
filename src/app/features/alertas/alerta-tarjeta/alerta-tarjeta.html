@@ -10,6 +10,13 @@
         <app-nivel-tag [nivel]="a.nivel" />
         <span class="text-sm font-medium white-space-nowrap">{{ textoReportes() }}</span>
       </div>
+      @if (a.resultadoVerificacion; as resultado) {
+        <p-tag
+          [value]="resultadoLabel(resultado)"
+          [severity]="resultadoSeveridad(resultado)"
+          styleClass="text-xs align-self-start"
+        />
+      }
       <span class="text-xs text-color-secondary white-space-nowrap">
         {{ a.fechaCreacion | date: 'dd/MM/yy HH:mm' }}
       </span>

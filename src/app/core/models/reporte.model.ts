@@ -79,12 +79,28 @@ export interface ReporteFoto {
   riesgoFoto: number | null;
 }
 
+/** Si las fotos respaldan lo que dicen las respuestas (salida de la IA, prompt v4). */
+export type CoherenciaFotos = 'COHERENTE' | 'PARCIAL' | 'INCOHERENTE' | 'SIN_FOTOS';
+
+/** Tipo de problema más probable según la IA (prompt v4). Orienta la derivación; no es un diagnóstico. */
+export type CategoriaProbable =
+  | 'ACEPTABILIDAD_RED'
+  | 'POSIBLE_QUIMICO'
+  | 'POSIBLE_MICROBIOLOGICO'
+  | 'SERVICIO'
+  | 'SALUD'
+  | 'SIN_INDICIOS'
+  | 'INDETERMINADO';
+
 export interface ReporteEvaluacion {
   estado: EstadoEvaluacionIa;
   riesgoScore: number | null;
   resumen: string | null;
   justificacion: string | null;
   recomendacion: string | null;
+  /** null en las evaluaciones anteriores al prompt v4. */
+  coherenciaFotos: CoherenciaFotos | null;
+  categoriaProbable: CategoriaProbable | null;
   modelo: string | null;
   promptVersion: number;
   intentos: number;
@@ -118,6 +134,10 @@ export interface ReporteDetalle {
   respuestas: ReporteRespuesta[];
   /** `null` si el reporte no respondió la pregunta de fuente. */
   fuente: ReporteFuente | null;
+  /** Posición del GPS cuando el ciudadano corrigió el pin; `null` si no la movió. */
+  ubicacionGps: { latitud: number; longitud: number; distanciaMetros: number } | null;
+  /** Cuántas veces reportó la misma persona en los 12 meses anteriores (sin datos personales). */
+  reportante: { reportesPrevios12Meses: number; esRepetido: boolean };
   /** Versión del cuestionario con la que se respondió. */
   encuestaVersion: number;
   /** Preguntas de la versión activa que este reporte no tiene (se respondió con una anterior). */

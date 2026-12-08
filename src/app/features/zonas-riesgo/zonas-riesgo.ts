@@ -33,6 +33,9 @@ import {
   CRITICIDADES_ZONA,
   CriticidadZona,
   ETIQUETA_CRITICIDAD_ZONA,
+  ETIQUETA_ORIGEN_ZONA,
+  ORIGENES_ZONA,
+  OrigenZonaRiesgo,
   MallaRiesgo,
   PUNTAJE_F5_ZONA,
   VerticeZona,
@@ -139,8 +142,16 @@ export class ZonasRiesgo implements AfterViewInit, OnDestroy {
     nombre: ['', [Validators.required, Validators.maxLength(120)]],
     descripcion: ['', [Validators.maxLength(500)]],
     criticidad: ['MEDIA' as CriticidadZona, [Validators.required]],
+    origen: [null as OrigenZonaRiesgo | null, [Validators.required]],
+    origenDetalle: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(500)]],
     activo: [true]
   });
+
+  readonly origenes = ORIGENES_ZONA.map((valor) => ({ value: valor, label: ETIQUETA_ORIGEN_ZONA[valor] }));
+
+  etiquetaOrigen(origen: string): string {
+    return ETIQUETA_ORIGEN_ZONA[origen as OrigenZonaRiesgo] ?? origen;
+  }
 
   readonly tituloDialogo = computed(() =>
     this.zonaEnEdicion() ? 'Editar zona de riesgo' : 'Nueva zona de riesgo'
@@ -403,6 +414,8 @@ export class ZonasRiesgo implements AfterViewInit, OnDestroy {
       nombre: zona?.nombre ?? '',
       descripcion: zona?.descripcion ?? '',
       criticidad: zona?.criticidad ?? 'MEDIA',
+      origen: zona?.origen ?? null,
+      origenDetalle: zona?.origenDetalle ?? '',
       activo: zona?.activo ?? true
     });
     this.dialogoAbierto.set(true);
@@ -427,6 +440,8 @@ export class ZonasRiesgo implements AfterViewInit, OnDestroy {
       // `form` esta anotado como `FormGroup` a secas (igual que en el resto del
       // panel), asi que `getRawValue()` devuelve `any`.
       criticidad: valor.criticidad as CriticidadZona,
+      origen: valor.origen as OrigenZonaRiesgo,
+      origenDetalle: (valor.origenDetalle as string).trim(),
       activo: valor.activo as boolean
     };
 

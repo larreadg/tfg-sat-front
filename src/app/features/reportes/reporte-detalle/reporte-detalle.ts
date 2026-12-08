@@ -10,13 +10,22 @@ import { MessageModule } from 'primeng/message';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
 import { ReportesAdminService } from '../../../core/services/reportes-admin.service';
 import { ApiResponse } from '../../../core/models/api-response.model';
 import { CategoriaJmp, Canal, ReporteDetalle as ReporteDetalleModel } from '../../../core/models/reporte.model';
 import { NivelTag } from '../../../shared/nivel-tag/nivel-tag';
 import { EstadoAnalisisTag } from '../../../shared/estado-analisis-tag/estado-analisis-tag';
 import { LeafletMap, PuntoMapa } from '../../../shared/leaflet-map/leaflet-map';
-import { canalIcono, canalLabel, ubicacionResumen, urlFoto } from '../../../shared/etiquetas/reporte-etiquetas';
+import {
+  CATEGORIA_PROBABLE_LABEL,
+  COHERENCIA_FOTOS_LABEL,
+  COHERENCIA_FOTOS_SEVERIDAD,
+  canalIcono,
+  canalLabel,
+  ubicacionResumen,
+  urlFoto
+} from '../../../shared/etiquetas/reporte-etiquetas';
 
 /**
  * Color del tag de la categoría JMP. Solo presentación: la clasificación la hace
@@ -48,6 +57,7 @@ interface FactorFila {
     ProgressBarModule,
     SkeletonModule,
     TagModule,
+    TooltipModule,
     NivelTag,
     EstadoAnalisisTag,
     LeafletMap
@@ -57,6 +67,9 @@ interface FactorFila {
 })
 export class ReporteDetalle {
   readonly severidadJmp = SEVERIDAD_JMP;
+  readonly categoriaProbableLabel = CATEGORIA_PROBABLE_LABEL;
+  readonly coherenciaFotosLabel = COHERENCIA_FOTOS_LABEL;
+  readonly coherenciaFotosSeveridad = COHERENCIA_FOTOS_SEVERIDAD;
 
   private readonly service = inject(ReportesAdminService);
   private readonly messageService = inject(MessageService);

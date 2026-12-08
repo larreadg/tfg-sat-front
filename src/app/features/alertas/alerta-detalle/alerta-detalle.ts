@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, LowerCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -15,7 +15,16 @@ import { BadgeModule } from 'primeng/badge';
 import { AlertasService } from '../../../core/services/alertas.service';
 import { BreadcrumbService } from '../../../core/services/breadcrumb.service';
 import { ApiResponse } from '../../../core/models/api-response.model';
-import { AlertaDetalle as AlertaDetalleModel, AlertaReporteDetalle } from '../../../core/models/alerta.model';
+import {
+  AlertaDetalle as AlertaDetalleModel,
+  AlertaReporteDetalle,
+  ResultadoVerificacion
+} from '../../../core/models/alerta.model';
+import {
+  TIPO_SISTEMA_LABEL,
+  resultadoVerificacionLabel,
+  resultadoVerificacionSeveridad
+} from '../../../shared/etiquetas/alerta-etiquetas';
 import { LeafletMap, PuntoMapa } from '../../../shared/leaflet-map/leaflet-map';
 import { NivelTag } from '../../../shared/nivel-tag/nivel-tag';
 import { EstadoAlertaTag } from '../../../shared/estado-alerta-tag/estado-alerta-tag';
@@ -43,6 +52,7 @@ import { SeguimientoResumen } from '../../../core/models/alerta-seguimiento.mode
 @Component({
   selector: 'app-alerta-detalle',
   imports: [
+    LowerCasePipe,
     DatePipe,
     DecimalPipe,
     FormsModule,
@@ -178,6 +188,10 @@ export class AlertaDetalle {
   readonly enfoque = signal<[number, number] | null>(null);
 
   readonly cantidadReportes = computed(() => this.detalle()?.reportes.length ?? 0);
+
+  readonly tipoSistemaLabel = TIPO_SISTEMA_LABEL;
+  readonly resultadoLabel = (resultado: ResultadoVerificacion) => resultadoVerificacionLabel(resultado);
+  readonly resultadoSeveridad = (resultado: ResultadoVerificacion) => resultadoVerificacionSeveridad(resultado);
 
   constructor() {
     this.cargar(this.alertaId);

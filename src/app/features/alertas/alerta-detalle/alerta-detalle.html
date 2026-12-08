@@ -10,13 +10,28 @@
         @if (detalle(); as d) {
           <app-nivel-tag [nivel]="d.nivel" />
           <app-estado-alerta-tag [estado]="d.estado" />
+          @if (d.resultadoVerificacion; as resultado) {
+            <p-tag
+              [value]="resultadoLabel(resultado)"
+              [severity]="resultadoSeveridad(resultado)"
+              icon="pi pi-verified"
+            />
+          }
         }
       </div>
 
       @if (detalle(); as d) {
         <p class="m-0 text-sm text-color-secondary">
-          @if (d.puntoCritico) {
-            <span class="text-color font-medium">Punto crítico #{{ d.puntoCritico.id }}</span>
+          @if (d.puntoCritico; as punto) {
+            <span class="text-color font-medium">Punto crítico #{{ punto.id }}</span>
+            @if (punto.tipoSistema) {
+              ({{ tipoSistemaLabel[punto.tipoSistema] | lowercase }})
+            }
+            @if (punto.cantidadCiudadanos > 0) {
+              <span aria-hidden="true"> · </span>
+              <span class="text-color font-medium">{{ punto.cantidadCiudadanos }}</span>
+              {{ punto.cantidadCiudadanos === 1 ? 'persona' : 'personas distintas' }}
+            }
           } @else if (d.reporte) {
             <span class="text-color font-medium">Reporte {{ d.reporte.codigoPublico }}</span>
           }

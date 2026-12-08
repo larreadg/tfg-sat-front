@@ -64,6 +64,22 @@
                 <span class="text-sm text-color-secondary">
                   {{ r.latitud | number: '1.5-5' }}, {{ r.longitud | number: '1.5-5' }}
                 </span>
+                @if (r.ubicacionGps; as gps) {
+                  <p-tag
+                    severity="info"
+                    icon="pi pi-map-marker"
+                    [value]="'Pin corregido ' + gps.distanciaMetros + ' m'"
+                    [pTooltip]="'GPS original: ' + (gps.latitud | number: '1.5-5') + ', ' + (gps.longitud | number: '1.5-5')"
+                  />
+                }
+                @if (r.reportante.esRepetido) {
+                  <p-tag
+                    severity="secondary"
+                    icon="pi pi-replay"
+                    [value]="'Reportante repetido (' + r.reportante.reportesPrevios12Meses + ' en 12 meses)'"
+                    pTooltip="La misma persona reportó otras veces en los 12 meses anteriores. Puede ser un problema crónico o un uso indebido: no es bueno ni malo por sí solo."
+                  />
+                }
               </div>
               <div class="flex flex-column gap-1">
                 <span class="text-sm font-medium text-color-secondary">Ubicación</span>
@@ -247,6 +263,24 @@
                     </span>
                   }
                 </div>
+                @if (ev.categoriaProbable || ev.coherenciaFotos) {
+                  <div class="flex align-items-center gap-2 flex-wrap">
+                    @if (ev.categoriaProbable; as categoria) {
+                      <p-tag
+                        severity="contrast"
+                        [value]="categoriaProbableLabel[categoria]"
+                        pTooltip="Categoría probable según la IA. Orienta la derivación; no es un diagnóstico."
+                      />
+                    }
+                    @if (ev.coherenciaFotos; as coherencia) {
+                      <p-tag
+                        [severity]="coherenciaFotosSeveridad[coherencia]"
+                        [value]="coherenciaFotosLabel[coherencia]"
+                        icon="pi pi-images"
+                      />
+                    }
+                  </div>
+                }
                 @if (ev.resumen) {
                   <div class="flex flex-column gap-1">
                     <span class="text-sm font-medium text-color-secondary">Resumen</span>

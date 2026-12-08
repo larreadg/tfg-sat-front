@@ -1,4 +1,4 @@
-import { EstadoAlerta } from '../../core/models/alerta.model';
+import { EstadoAlerta, ResultadoVerificacion, TipoSistemaAgua } from '../../core/models/alerta.model';
 import { SeveridadTag } from './reporte-etiquetas';
 
 /**
@@ -45,3 +45,46 @@ export function estadoAlertaSeveridad(estado: EstadoAlerta): SeveridadTag {
 export function estadoAlertaIcono(estado: EstadoAlerta): string {
   return ESTADO_ALERTA_ICONO[estado] ?? 'pi pi-circle';
 }
+
+/** Resultado de la verificación de una alerta cerrada o descartada. */
+export const RESULTADO_VERIFICACION_LABEL: Record<ResultadoVerificacion, string> = {
+  CONFIRMADO_INSPECCION: 'Confirmado por inspección',
+  CONFIRMADO_LABORATORIO: 'Confirmado por laboratorio',
+  NO_CONFIRMADO: 'No confirmado',
+  REPORTE_NO_VALIDO: 'Reporte no válido',
+  SIN_VERIFICAR: 'Sin verificar'
+};
+
+/** Qué quiere decir cada resultado, para el texto de ayuda del diálogo. */
+export const RESULTADO_VERIFICACION_AYUDA: Record<ResultadoVerificacion, string> = {
+  CONFIRMADO_INSPECCION: 'Una inspección en el lugar constató el problema.',
+  CONFIRMADO_LABORATORIO: 'Un análisis de laboratorio constató el problema.',
+  NO_CONFIRMADO: 'Se verificó y no se encontró el problema.',
+  REPORTE_NO_VALIDO: 'El reporte no corresponde (prueba, error, duplicado o fuera de alcance).',
+  SIN_VERIFICAR: 'Se cierra sin haber podido verificar.'
+};
+
+const RESULTADO_VERIFICACION_SEVERIDAD: Record<ResultadoVerificacion, SeveridadTag> = {
+  CONFIRMADO_INSPECCION: 'danger',
+  CONFIRMADO_LABORATORIO: 'danger',
+  NO_CONFIRMADO: 'success',
+  REPORTE_NO_VALIDO: 'secondary',
+  SIN_VERIFICAR: 'warn'
+};
+
+export function resultadoVerificacionLabel(resultado: ResultadoVerificacion): string {
+  return RESULTADO_VERIFICACION_LABEL[resultado] ?? resultado;
+}
+
+export function resultadoVerificacionSeveridad(resultado: ResultadoVerificacion): SeveridadTag {
+  return RESULTADO_VERIFICACION_SEVERIDAD[resultado] ?? 'secondary';
+}
+
+/** Tipo de sistema de un punto crítico (mismo texto que `ETIQUETA_TIPO_SISTEMA` del back). */
+export const TIPO_SISTEMA_LABEL: Record<TipoSistemaAgua, string> = {
+  RED: 'Red de distribución',
+  POZO: 'Pozo',
+  SUPERFICIAL: 'Agua superficial',
+  ENVASADA: 'Envasada',
+  DESCONOCIDO: 'Fuente desconocida'
+};

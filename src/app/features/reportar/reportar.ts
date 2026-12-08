@@ -18,11 +18,22 @@ import { ApiResponse } from '../../core/models/api-response.model';
 import { Encuesta, Pregunta, RespuestaEnvio } from '../../core/models/encuesta.model';
 import { environment } from '../../../environments/environment';
 import { Turnstile } from '../../shared/turnstile/turnstile';
+import { LeafletMap } from '../../shared/leaflet-map/leaflet-map';
+import { Coordenada, distanciaMetros, recortarAlRadio } from '../../shared/utils/geo';
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
 /** Tope de la descripción libre (el mismo que valida el backend). */
 export const DESCRIPCION_MAX = 1000;
+
+/**
+ * Cuánto puede moverse el pin respecto del GPS. Espejo de
+ * `MAX_CORRECCION_PIN_METROS` del back, que es la barrera real.
+ */
+export const MAX_CORRECCION_PIN_METROS = 500;
+
+/** Por debajo de esto, mover el pin es ruido del dedo, no una corrección. */
+const CORRECCION_MINIMA_METROS = 5;
 
 /**
  * Mensaje de seguridad del ERS §6.2, textual. Va antes de la primera pregunta
@@ -100,7 +111,8 @@ interface Ubicacion {
     RadioButtonModule,
     StepperModule,
     TextareaModule,
-    Turnstile
+    Turnstile,
+    LeafletMap
   ],
   templateUrl: './reportar.html',
   styleUrl: './reportar.scss',
@@ -116,7 +128,33 @@ export class Reportar {
 
   readonly ubicacionEstado = signal<UbicacionEstado>('solicitando');
   readonly ubicacionErrorMsg = signal<string | null>(null);
+  /** Posición que dio el GPS del dispositivo. */
   private readonly ubicacion = signal<Ubicacion | null>(null);
+  /** Posición elegida moviendo el pin; `null` = se usa la del GPS. */
+  private readonly pinCorregido = signal<Ubicacion | null>(null);
+
+  /** La que se envía como ubicación del reporte. */
+  readonly ubicacionFinal = computed(() => this.pinCorregido() ?? this.ubicacion());
+  readonly pinMapa = computed<Coordenada | null>(() => {
+    const u = this.ubicacionFinal();
+    return u ? { lat: u.latitud, lng: u.longitud } : null;
+  });
+  readonly limitePin = computed(() => {
+    const gps = this.ubicacion();
+    return gps ? { lat: gps.latitud, lng: gps.longitud, radioMetros: MAX_CORRECCION_PIN_METROS } : null;
+  });
+  /** Metros entre el GPS y el pin corregido (0 si no se movió). */
+  readonly metrosCorregidos = computed(() => {
+    const gps = this.ubicacion();
+    const pin = this.pinCorregido();
+    if (!gps || !pin) {
+      return 0;
+    }
+    return Math.round(
+      distanciaMetros({ lat: gps.latitud, lng: gps.longitud }, { lat: pin.latitud, lng: pin.longitud })
+    );
+  });
+  readonly maxCorreccionPin = MAX_CORRECCION_PIN_METROS;
 
   readonly activeStep = signal(1);
   readonly identidadStage = this.reporteCiudadanoService.stage;
@@ -304,6 +342,7 @@ export class Reportar {
     navigator.geolocation.getCurrentPosition(
       (posicion) => {
         this.ubicacion.set({ latitud: posicion.coords.latitude, longitud: posicion.coords.longitude });
+        this.pinCorregido.set(null);
         this.ubicacionEstado.set('concedida');
       },
       (error) => {
@@ -312,6 +351,35 @@ export class Reportar {
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
+  }
+
+  /**
+   * El pin se puede llevar hasta `MAX_CORRECCION_PIN_METROS` del GPS: más lejos
+   * se recorta al borde del círculo (y se avisa), en vez de rechazarlo al enviar.
+   */
+  moverPin(destino: Coordenada): void {
+    const gps = this.ubicacion();
+    if (!gps) {
+      return;
+    }
+    const centro = { lat: gps.latitud, lng: gps.longitud };
+    const aceptado = recortarAlRadio(centro, destino, MAX_CORRECCION_PIN_METROS);
+    if (aceptado !== destino) {
+      this.messageService.add({
+        severity: 'info',
+        summary: 'Ubicación ajustada',
+        detail: `El punto puede estar hasta ${MAX_CORRECCION_PIN_METROS} m de donde estás.`
+      });
+    }
+    this.pinCorregido.set(
+      distanciaMetros(centro, aceptado) < CORRECCION_MINIMA_METROS
+        ? null
+        : { latitud: aceptado.lat, longitud: aceptado.lng }
+    );
+  }
+
+  volverAlGps(): void {
+    this.pinCorregido.set(null);
   }
 
   private mensajeErrorUbicacion(error: GeolocationPositionError): string {
@@ -487,7 +555,10 @@ export class Reportar {
 
   async enviarReporte(activateCallback: (value: number) => void): Promise<void> {
     const datosEncuesta = this.encuesta();
-    const ubicacion = this.ubicacion();
+    const ubicacion = this.ubicacionFinal();
+    // El GPS original solo viaja si el pin se corrigió: el back lo usa para
+    // validar que no se movió más de lo permitido y para medir las correcciones.
+    const gps = this.pinCorregido() ? this.ubicacion() : null;
     if (!datosEncuesta || !ubicacion || this.enviando()) {
       return;
     }
@@ -514,7 +585,7 @@ export class Reportar {
     }
 
     this.reporteCiudadanoService
-      .enviarReporte(respuestas, this.fotos(), ubicacion, tokenAntiBot, this.descripcion())
+      .enviarReporte(respuestas, this.fotos(), ubicacion, tokenAntiBot, this.descripcion(), gps)
       .subscribe({
       next: (res) => this.codigoReporte.set(res.data?.codigoPublico ?? ''),
       error: (error: HttpErrorResponse) => {
@@ -595,6 +666,7 @@ export class Reportar {
     this.respuestasMultipleSignal.set({});
     this.fotos.set([]);
     this.descripcion.set('');
+    this.pinCorregido.set(null);
     this.intentoAvanzarEncuesta.set(false);
     this.turnstileTelefono.set(null);
     this.turnstileEnvio.set(null);

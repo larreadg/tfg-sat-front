@@ -149,6 +149,10 @@
               @if (zona.descripcion) {
                 <small class="text-color-secondary">{{ zona.descripcion }}</small>
               }
+              <small class="text-color-secondary">
+                <i class="pi pi-bookmark text-xs"></i>
+                {{ etiquetaOrigen(zona.origen) }}: {{ zona.origenDetalle }}
+              </small>
             </div>
           </td>
           <td>{{ etiquetaCriticidad(zona.criticidad) }}</td>
@@ -248,6 +252,35 @@
       />
       <small class="text-color-secondary">
         Define el puntaje que esta zona le aporta a F5 a los reportes que caigan adentro.
+      </small>
+    </div>
+
+    <div class="field m-0">
+      <label for="zona-origen" class="block text-sm font-medium mb-2">Origen</label>
+      <p-select
+        inputId="zona-origen"
+        formControlName="origen"
+        [options]="origenes"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="¿De dónde sale esta zona?"
+        appendTo="body"
+        [fluid]="true"
+      />
+    </div>
+
+    <div class="field m-0">
+      <label for="zona-origen-detalle" class="block text-sm font-medium mb-2">Referencia del origen</label>
+      <input
+        pInputText
+        id="zona-origen-detalle"
+        formControlName="origenDetalle"
+        placeholder="Ej.: Informe ERSSAN 2025/14, muestreo del 03/10/2026"
+        maxlength="500"
+        [fluid]="true"
+      />
+      <small class="text-color-secondary">
+        Autor y año del estudio, número de informe o expediente: lo que permite verificar por qué la zona es de riesgo.
       </small>
     </div>
 

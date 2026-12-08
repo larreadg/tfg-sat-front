@@ -14,6 +14,19 @@ export type CriticidadZona = 'SIN_RIESGO' | 'BAJA' | 'MEDIA' | 'ALTA' | 'CRITICA
 
 export const CRITICIDADES_ZONA: CriticidadZona[] = ['SIN_RIESGO', 'BAJA', 'MEDIA', 'ALTA', 'CRITICA'];
 
+/** De dónde sale la zona: responde "¿por qué esta zona es de riesgo?" (enum `OrigenZonaRiesgo` del back). */
+export type OrigenZonaRiesgo = 'ESTUDIO' | 'LABORATORIO' | 'DENUNCIA' | 'MALLA_BASE' | 'OTRO';
+
+export const ORIGENES_ZONA: OrigenZonaRiesgo[] = ['ESTUDIO', 'LABORATORIO', 'DENUNCIA', 'MALLA_BASE', 'OTRO'];
+
+export const ETIQUETA_ORIGEN_ZONA: Record<OrigenZonaRiesgo, string> = {
+  ESTUDIO: 'Estudio o informe técnico',
+  LABORATORIO: 'Análisis de laboratorio',
+  DENUNCIA: 'Denuncia o reclamo formal',
+  MALLA_BASE: 'Derivada de la malla de riesgo base',
+  OTRO: 'Otro'
+};
+
 export const ETIQUETA_CRITICIDAD_ZONA: Record<CriticidadZona, string> = {
   SIN_RIESGO: 'Sin riesgo',
   BAJA: 'Baja',
@@ -40,6 +53,9 @@ export interface ZonaRiesgo {
   nombre: string;
   descripcion: string | null;
   criticidad: CriticidadZona;
+  origen: OrigenZonaRiesgo;
+  /** Referencia concreta: autor y año, número de informe, expediente… */
+  origenDetalle: string;
   poligono: VerticeZona[];
   activo: boolean;
   puntajeF5: number;
@@ -51,6 +67,8 @@ export interface CrearZonaRiesgoInput {
   nombre: string;
   descripcion?: string | null;
   criticidad: CriticidadZona;
+  origen: OrigenZonaRiesgo;
+  origenDetalle: string;
   poligono: VerticeZona[];
   activo?: boolean;
 }

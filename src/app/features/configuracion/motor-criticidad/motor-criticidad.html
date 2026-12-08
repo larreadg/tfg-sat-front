@@ -879,7 +879,7 @@
             </div>
 
             <div class="flex-1">
-              <label for="minReportes" class="block text-sm font-medium mb-2">Mínimo de reportes</label>
+              <label for="minReportes" class="block text-sm font-medium mb-2">Mínimo de personas</label>
               <p-inputnumber
                 inputId="minReportes"
                 formControlName="minReportes"
@@ -888,7 +888,22 @@
                 [showButtons]="true"
                 [fluid]="true"
               />
-              <small class="text-color-secondary">Cuántos reportes cercanos hacen falta para marcar un punto crítico.</small>
+              <small class="text-color-secondary">
+                Cuántas personas distintas tienen que reportar cerca para marcar un punto crítico. Varios reportes del
+                mismo número cuentan una vez.
+              </small>
+            </div>
+          </div>
+
+          <div class="flex align-items-start gap-2 mb-4">
+            <p-toggleswitch inputId="agruparPorSistema" formControlName="agruparPorSistema" />
+            <div class="flex flex-column gap-1">
+              <label for="agruparPorSistema" class="text-sm font-medium">Agrupar por tipo de sistema</label>
+              <small class="text-color-secondary">
+                Solo se juntan reportes de la misma fuente: red con red, pozo con pozo. El agua envasada no forma puntos
+                críticos y la fuente desconocida se suma al grupo más grande. En los dos casos, los reportes sin ninguna
+                señal (todo "sin cambios", sin malestar ni cortes) no cuentan.
+              </small>
             </div>
           </div>
 

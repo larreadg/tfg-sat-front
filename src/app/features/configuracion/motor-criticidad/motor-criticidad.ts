@@ -818,6 +818,7 @@ export class MotorCriticidad {
       radioMetros: [0, [Validators.required, Validators.min(1)]],
       ventanaDias: [0, [Validators.required, Validators.min(1)]],
       minReportes: [0, [Validators.required, Validators.min(1)]],
+      agruparPorSistema: [true],
       limitesAntiabuso: this.fb.nonNullable.group({
         otpPorHora: [0, [Validators.required, Validators.min(1)]],
         reportesPor24h: [0, [Validators.required, Validators.min(1)]]
@@ -910,6 +911,7 @@ export class MotorCriticidad {
       radioMetros: config.radioMetros,
       ventanaDias: config.ventanaDias,
       minReportes: config.minReportes,
+      agruparPorSistema: config.agruparPorSistema,
       limitesAntiabuso: config.limitesAntiabuso,
       f1ValorAbierto: valorAbierto,
       // El tope guardado puede ser cualquiera de una versión vieja; se normaliza, que
@@ -993,6 +995,7 @@ export class MotorCriticidad {
       radioMetros: valor.radioMetros,
       ventanaDias: valor.ventanaDias,
       minReportes: valor.minReportes,
+      agruparPorSistema: valor.agruparPorSistema,
       limitesAntiabuso: valor.limitesAntiabuso,
       puntajes: this.armarPuntajes()
     };

@@ -105,7 +105,9 @@ export class ReporteCiudadanoService {
     fotos: File[],
     ubicacion: { latitud: number; longitud: number },
     turnstileToken: string,
-    descripcion = ''
+    descripcion = '',
+    /** Posición del GPS si la persona corrigió el pin; `null` si no lo movió. */
+    ubicacionGps: { latitud: number; longitud: number } | null = null
   ): Observable<ApiResponse<EnviarReporteResponseData>> {
     const formData = new FormData();
     formData.append('respuestas', JSON.stringify(respuestas));
@@ -116,6 +118,10 @@ export class ReporteCiudadanoService {
     formData.append('turnstileToken', turnstileToken);
     formData.append('latitud', String(ubicacion.latitud));
     formData.append('longitud', String(ubicacion.longitud));
+    if (ubicacionGps) {
+      formData.append('latitudGps', String(ubicacionGps.latitud));
+      formData.append('longitudGps', String(ubicacionGps.longitud));
+    }
     fotos.forEach((foto) => formData.append('fotos', foto));
 
     this.loading.set(true);

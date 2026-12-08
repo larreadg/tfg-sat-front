@@ -342,9 +342,43 @@
                             <dd class="font-medium m-0 white-space-normal">{{ descripcion().trim() }}</dd>
                           </div>
                         }
-                        <div class="flex flex-column gap-1 py-2 border-bottom-1 surface-border">
+                        <div class="flex flex-column gap-2 py-2 border-bottom-1 surface-border">
                           <dt class="text-sm text-color-secondary">Ubicación</dt>
-                          <dd class="font-medium m-0">La de tu teléfono al abrir esta página</dd>
+                          <dd class="flex flex-column gap-2 m-0">
+                            <span class="text-sm">
+                              Si el punto no coincide con el lugar del problema, arrastralo o tocá el mapa donde
+                              corresponde (hasta {{ maxCorreccionPin }} m de donde estás).
+                            </span>
+                            <app-leaflet-map
+                              altura="240px"
+                              [zoom]="17"
+                              [centro]="pinMapa() ? [pinMapa()!.lat, pinMapa()!.lng] : null"
+                              [ajustarAPuntos]="false"
+                              [pinArrastrable]="pinMapa()"
+                              [limitePin]="limitePin()"
+                              (pinMovido)="moverPin($event)"
+                              etiquetaAccesible="Mapa con la ubicación del reporte. Tocá el mapa para mover el punto."
+                            />
+                            <div class="flex align-items-center justify-content-between gap-2 flex-wrap">
+                              <span class="font-medium text-sm">
+                                @if (metrosCorregidos() > 0) {
+                                  Punto corregido a {{ metrosCorregidos() }} m de tu ubicación
+                                } @else {
+                                  La de tu teléfono al abrir esta página
+                                }
+                              </span>
+                              @if (metrosCorregidos() > 0) {
+                                <p-button
+                                  label="Volver a mi ubicación"
+                                  icon="pi pi-replay"
+                                  size="small"
+                                  [text]="true"
+                                  [rounded]="true"
+                                  (onClick)="volverAlGps()"
+                                />
+                              }
+                            </div>
+                          </dd>
                         </div>
                         <div class="flex flex-column gap-2 py-2">
                           <dt class="text-sm text-color-secondary">

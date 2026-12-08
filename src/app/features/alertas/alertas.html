@@ -268,6 +268,7 @@
         <p-select
           inputId="nuevo-estado"
           [(ngModel)]="transicionSeleccionada"
+          (ngModelChange)="alCambiarTransicion()"
           [options]="transicionOpciones()"
           optionLabel="label"
           optionValue="value"
@@ -275,6 +276,28 @@
           styleClass="w-full"
         />
       </div>
+
+      @if (opcionesResultado(transicionSeleccionada); as resultados) {
+        @if (resultados.length > 0) {
+          <div class="field mb-0">
+            <label for="resultado-verificacion" class="block text-sm font-medium mb-2">
+              Resultado de la verificación
+            </label>
+            <p-select
+              inputId="resultado-verificacion"
+              [(ngModel)]="resultadoSeleccionado"
+              [options]="resultados"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="¿Qué se encontró?"
+              styleClass="w-full"
+            />
+            <small class="block mt-1 text-color-secondary">
+              {{ ayudaResultado(resultadoSeleccionado) || 'Obligatorio para cerrar o descartar: con este dato se mide cuántas alertas se confirman.' }}
+            </small>
+          </div>
+        }
+      }
 
       <div class="field mb-0">
         <label for="observacion" class="block text-sm font-medium mb-2">
@@ -308,7 +331,7 @@
       icon="pi pi-check"
       [rounded]="true"
       [loading]="guardando()"
-      [disabled]="!transicionSeleccionada"
+      [disabled]="!puedeConfirmar()"
       (onClick)="confirmarCambio()"
     />
   </ng-template>

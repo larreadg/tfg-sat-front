@@ -145,6 +145,8 @@ export interface ConfiguracionCriticidad {
   radioMetros: number;
   ventanaDias: number;
   minReportes: number;
+  /** F1 y los puntos críticos solo agrupan reportes del mismo tipo de sistema (red, pozo, superficial). */
+  agruparPorSistema: boolean;
   limitesAntiabuso: LimitesAntiabuso;
   /**
    * LEGADO: era el monto del bonus cuando esa regla estaba cableada en el motor.
@@ -168,6 +170,8 @@ export interface ActualizarConfiguracionInput {
   radioMetros: number;
   ventanaDias: number;
   minReportes: number;
+  /** F1 y los puntos críticos solo agrupan reportes del mismo tipo de sistema (red, pozo, superficial). */
+  agruparPorSistema: boolean;
   limitesAntiabuso: LimitesAntiabuso;
 }
 

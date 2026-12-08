@@ -1,4 +1,10 @@
-import { Canal, EstadoEvaluacionIa, ReporteUbicacion } from '../../core/models/reporte.model';
+import {
+  Canal,
+  CategoriaProbable,
+  CoherenciaFotos,
+  EstadoEvaluacionIa,
+  ReporteUbicacion
+} from '../../core/models/reporte.model';
 import { environment } from '../../../environments/environment';
 
 /** Severidades válidas de `p-tag` en PrimeNG 21. */
@@ -100,3 +106,29 @@ export function ubicacionResumen(ubicacion: ReporteUbicacion | null | undefined)
   );
   return partes.length > 0 ? partes.join(', ') : null;
 }
+
+/** Coherencia entre fotos y respuestas según la IA. Incoherente no descarta: pide mirar con más cuidado. */
+export const COHERENCIA_FOTOS_LABEL: Record<CoherenciaFotos, string> = {
+  COHERENTE: 'Fotos coherentes',
+  PARCIAL: 'Fotos parcialmente coherentes',
+  INCOHERENTE: 'Fotos no coinciden',
+  SIN_FOTOS: 'Sin fotos'
+};
+
+export const COHERENCIA_FOTOS_SEVERIDAD: Record<CoherenciaFotos, SeveridadTag> = {
+  COHERENTE: 'success',
+  PARCIAL: 'info',
+  INCOHERENTE: 'warn',
+  SIN_FOTOS: 'secondary'
+};
+
+/** Categoría probable según la IA. Orienta a quién derivar; no es un diagnóstico. */
+export const CATEGORIA_PROBABLE_LABEL: Record<CategoriaProbable, string> = {
+  ACEPTABILIDAD_RED: 'Aceptabilidad o red',
+  POSIBLE_QUIMICO: 'Posible químico',
+  POSIBLE_MICROBIOLOGICO: 'Posible microbiológico',
+  SERVICIO: 'Servicio (cortes o presión)',
+  SALUD: 'Salud',
+  SIN_INDICIOS: 'Sin indicios',
+  INDETERMINADO: 'Indeterminada'
+};

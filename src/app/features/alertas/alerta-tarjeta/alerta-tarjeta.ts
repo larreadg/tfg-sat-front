@@ -3,8 +3,13 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
+import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-import { AlertaListItem } from '../../../core/models/alerta.model';
+import { AlertaListItem, ResultadoVerificacion } from '../../../core/models/alerta.model';
+import {
+  resultadoVerificacionLabel,
+  resultadoVerificacionSeveridad
+} from '../../../shared/etiquetas/alerta-etiquetas';
 import { NivelTag } from '../../../shared/nivel-tag/nivel-tag';
 
 /**
@@ -21,13 +26,16 @@ import { NivelTag } from '../../../shared/nivel-tag/nivel-tag';
  */
 @Component({
   selector: 'app-alerta-tarjeta',
-  imports: [DatePipe, RouterLink, ButtonModule, CardModule, TooltipModule, NivelTag],
+  imports: [DatePipe, RouterLink, ButtonModule, CardModule, TagModule, TooltipModule, NivelTag],
   templateUrl: './alerta-tarjeta.html',
   styleUrl: './alerta-tarjeta.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AlertaTarjeta {
   readonly alerta = input.required<AlertaListItem>();
+
+  readonly resultadoLabel = (resultado: ResultadoVerificacion) => resultadoVerificacionLabel(resultado);
+  readonly resultadoSeveridad = (resultado: ResultadoVerificacion) => resultadoVerificacionSeveridad(resultado);
 
   /** Muestra el botón de cambio de estado (vista apilada, sin arrastre). */
   readonly conCambioEstado = input(false);

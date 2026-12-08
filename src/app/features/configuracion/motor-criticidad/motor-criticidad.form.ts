@@ -593,6 +593,7 @@ export function resumirCambios(
     radioMetros: number;
     ventanaDias: number;
     minReportes: number;
+    agruparPorSistema: boolean;
     limitesAntiabuso: unknown;
     puntajes: PuntajesConfig;
   }
@@ -625,7 +626,8 @@ export function resumirCambios(
   if (
     original.radioMetros !== actual.radioMetros ||
     original.ventanaDias !== actual.ventanaDias ||
-    original.minReportes !== actual.minReportes
+    original.minReportes !== actual.minReportes ||
+    original.agruparPorSistema !== actual.agruparPorSistema
   ) {
     cambios.push('Detección geográfica');
   }

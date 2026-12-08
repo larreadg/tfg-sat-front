@@ -7,7 +7,8 @@ import {
   AlertaListItem,
   AlertasFiltros,
   CambiarEstadoAlerta,
-  EstadoAlerta
+  EstadoAlerta,
+  ResultadoVerificacion
 } from '../models/alerta.model';
 import { environment } from '../../../environments/environment';
 
@@ -43,11 +44,15 @@ export class AlertasService {
   cambiarEstado(
     id: number,
     estadoNuevo: EstadoAlerta,
-    observacion?: string
+    observacion?: string,
+    resultadoVerificacion?: ResultadoVerificacion
   ): Observable<ApiResponse<AlertaListItem>> {
     const body: CambiarEstadoAlerta = { estadoNuevo };
     if (observacion) {
       body.observacion = observacion;
+    }
+    if (resultadoVerificacion) {
+      body.resultadoVerificacion = resultadoVerificacion;
     }
     return this.http.patch<ApiResponse<AlertaListItem>>(`${ALERTAS_ADMIN_URL}/${id}/estado`, body);
   }

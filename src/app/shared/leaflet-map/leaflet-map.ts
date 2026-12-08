@@ -137,7 +137,21 @@ export class LeafletMap implements AfterViewInit, OnDestroy {
   /** Emite el punto clickeado (el mismo objeto que entró por `puntos`). */
   readonly seleccionar = output<PuntoMapa>();
 
+  /**
+   * Pin que la persona puede mover (arrastrándolo o tocando el mapa), para
+   * corregir una ubicación. `null` no dibuja nada. El componente NO decide hasta
+   * dónde se puede mover: emite `pinMovido` y el llamador devuelve la posición
+   * que acepta (por ejemplo, recortada a `limitePin`) por este mismo input.
+   */
+  readonly pinArrastrable = input<{ lat: number; lng: number } | null>(null);
+  /** Círculo de referencia del área donde se puede dejar el pin (solo visual). */
+  readonly limitePin = input<{ lat: number; lng: number; radioMetros: number } | null>(null);
+  /** Posición propuesta al soltar el pin o tocar el mapa. */
+  readonly pinMovido = output<{ lat: number; lng: number }>();
+
   private readonly contenedor = viewChild.required<ElementRef<HTMLDivElement>>('contenedor');
+  private marcadorPin?: L.Marker;
+  private circuloLimite?: L.Circle;
 
   private mapa?: L.Map;
   private capaMarcadores?: L.LayerGroup;
@@ -186,6 +200,14 @@ export class LeafletMap implements AfterViewInit, OnDestroy {
       const poligonos = this.poligonos();
       if (this.mapa && this.capaPoligonos) {
         this.dibujarPoligonos(poligonos);
+      }
+    });
+
+    effect(() => {
+      const pin = this.pinArrastrable();
+      const limite = this.limitePin();
+      if (this.mapa) {
+        untracked(() => this.dibujarPin(pin, limite));
       }
     });
 
@@ -240,6 +262,15 @@ export class LeafletMap implements AfterViewInit, OnDestroy {
     this.capaMarcadores = L.layerGroup().addTo(this.mapa);
     this.dibujarMarcadores(this.puntos());
 
+    this.dibujarPin(this.pinArrastrable(), this.limitePin());
+    // Tocar el mapa también mueve el pin: en un celular arrastrar un pin chico es
+    // incómodo y se confunde con mover el mapa.
+    this.mapa.on('click', (evento: L.LeafletMouseEvent) => {
+      if (this.pinArrastrable()) {
+        this.pinMovido.emit({ lat: evento.latlng.lat, lng: evento.latlng.lng });
+      }
+    });
+
     // El reparto de solapados depende del zoom: al cambiarlo hay que rehacerlo
     // (sin volver a encuadrar, o se pelearía con el zoom que eligió el usuario).
     this.mapa.on('zoomend', () => this.dibujarMarcadores(this.puntos(), false));
@@ -253,8 +284,76 @@ export class LeafletMap implements AfterViewInit, OnDestroy {
     this.observadorTamano.observe(this.contenedor().nativeElement);
   }
 
+  /**
+   * Pin editable y su círculo límite. Se reutilizan entre llamadas (solo se
+   * mueven) para no cortar un arrastre en curso ni parpadear.
+   */
+  private dibujarPin(
+    pin: { lat: number; lng: number } | null,
+    limite: { lat: number; lng: number; radioMetros: number } | null
+  ): void {
+    const mapa = this.mapa;
+    if (!mapa) {
+      return;
+    }
+
+    if (limite) {
+      if (this.circuloLimite) {
+        this.circuloLimite.setLatLng([limite.lat, limite.lng]).setRadius(limite.radioMetros);
+      } else {
+        this.circuloLimite = L.circle([limite.lat, limite.lng], {
+          radius: limite.radioMetros,
+          color: LeafletMap.COLOR_GUIA,
+          weight: 1,
+          dashArray: '4,4',
+          fillOpacity: 0.05,
+          interactive: false
+        }).addTo(mapa);
+      }
+    } else if (this.circuloLimite) {
+      this.circuloLimite.remove();
+      this.circuloLimite = undefined;
+    }
+
+    if (!pin) {
+      this.marcadorPin?.remove();
+      this.marcadorPin = undefined;
+      return;
+    }
+    if (this.marcadorPin) {
+      this.marcadorPin.setLatLng([pin.lat, pin.lng]);
+      return;
+    }
+    this.marcadorPin = L.marker([pin.lat, pin.lng], {
+      icon: this.iconoPin(),
+      draggable: true,
+      autoPan: true,
+      zIndexOffset: 1000,
+      title: 'Ubicación del reporte (arrastrá para corregirla)',
+      keyboard: true
+    }).addTo(mapa);
+    this.marcadorPin.on('dragend', () => {
+      const posicion = this.marcadorPin?.getLatLng();
+      if (posicion) {
+        this.pinMovido.emit({ lat: posicion.lat, lng: posicion.lng });
+      }
+    });
+  }
+
+  /** Pin tipo gota, con la punta en la coordenada: se lee como "acá", no como un reporte. */
+  private iconoPin(): L.DivIcon {
+    return L.divIcon({
+      className: 'marcador-pin',
+      html: `<span style="display:block;width:26px;height:26px;border-radius:50% 50% 50% 0;background:#2563eb;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45);transform:rotate(-45deg)"></span>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 30]
+    });
+  }
+
   ngOnDestroy(): void {
     this.observadorTamano?.disconnect();
+    this.marcadorPin = undefined;
+    this.circuloLimite = undefined;
     this.observadorTamano = undefined;
     this.mapa?.remove();
     this.mapa = undefined;

@@ -20,7 +20,9 @@ import {
   AlertasFiltros,
   ESTADOS_ALERTA,
   EstadoAlerta,
+  ResultadoVerificacion,
   esEstadoTerminal,
+  resultadosPara,
   transicionesDesde
 } from '../../core/models/alerta.model';
 import { permiso, RECURSO } from '../../core/models/permiso.model';
@@ -32,12 +34,19 @@ import {
   resumenFiltros
 } from '../../shared/filtros-panel/filtros-resumen';
 import { EstadoAlertaTag } from '../../shared/estado-alerta-tag/estado-alerta-tag';
-import { estadoAlertaIcono, estadoAlertaLabel } from '../../shared/etiquetas/alerta-etiquetas';
+import {
+  RESULTADO_VERIFICACION_AYUDA,
+  estadoAlertaIcono,
+  estadoAlertaLabel,
+  resultadoVerificacionLabel
+} from '../../shared/etiquetas/alerta-etiquetas';
 
 interface Opcion<T> {
   label: string;
   value: T;
 }
+
+const SIN_OPCIONES_RESULTADO: Opcion<ResultadoVerificacion>[] = [];
 
 /**
  * Una columna del tablero = un estado de la máquina de estados. Cada columna
@@ -150,6 +159,8 @@ export class Alertas {
   readonly guardando = signal(false);
   readonly alertaEnEdicion = signal<AlertaListItem | null>(null);
   transicionSeleccionada: EstadoAlerta | null = null;
+  /** Obligatorio cuando el destino es Cerrada o Descartada. */
+  resultadoSeleccionado: ResultadoVerificacion | null = null;
   observacion = '';
 
   /** Estados a los que puede transicionar la alerta en edición. */
@@ -279,6 +290,10 @@ export class Alertas {
    * la tarjeta y se dispara el PATCH. Si el back la rechaza, vuelve a su lugar
    * exacto (ver `mover`). El drop no pide observación; para dejar una se usa el
    * diálogo de la vista apilada.
+   *
+   * Excepción: soltar en Cerrada o Descartada abre el diálogo con ese destino ya
+   * elegido, porque el back exige el resultado de la verificación y no hay forma
+   * de elegirlo arrastrando.
    */
   soltarEn(estadoDestino: EstadoAlerta): void {
     const alerta = this.arrastrada();
@@ -293,28 +308,74 @@ export class Alertas {
       return;
     }
 
+    if (resultadosPara(estadoDestino).length > 0) {
+      this.abrirCambioEstado(alerta, estadoDestino);
+      return;
+    }
+
     this.mover(alerta, estadoDestino);
   }
 
   // --- Diálogo de cambio de estado ---
 
-  abrirCambioEstado(alerta: AlertaListItem): void {
+  abrirCambioEstado(alerta: AlertaListItem, destino: EstadoAlerta | null = null): void {
     this.alertaEnEdicion.set(alerta);
-    this.transicionSeleccionada = null;
+    this.transicionSeleccionada = destino;
+    this.resultadoSeleccionado = null;
     this.observacion = '';
     this.dialogVisible.set(true);
+  }
+
+  /** Al cambiar el destino, el resultado elegido puede dejar de valer: se limpia. */
+  alCambiarTransicion(): void {
+    this.resultadoSeleccionado = null;
+  }
+
+  /**
+   * Opciones de resultado por destino, armadas una sola vez: el template las pide
+   * en cada ciclo y un arreglo nuevo cada vez haría que el `p-select` se redibuje
+   * (y, en desarrollo, un NG0100).
+   */
+  private readonly opcionesResultadoPorEstado = Object.fromEntries(
+    ESTADOS_ALERTA.map((estado) => [
+      estado,
+      resultadosPara(estado).map((resultado) => ({
+        label: resultadoVerificacionLabel(resultado),
+        value: resultado
+      }))
+    ])
+  ) as Record<EstadoAlerta, Opcion<ResultadoVerificacion>[]>;
+
+  /** Resultados que admite el destino elegido (vacío = no se pide). */
+  opcionesResultado(estado: EstadoAlerta | null): Opcion<ResultadoVerificacion>[] {
+    return estado ? this.opcionesResultadoPorEstado[estado] : SIN_OPCIONES_RESULTADO;
+  }
+
+  ayudaResultado(resultado: ResultadoVerificacion | null): string {
+    return resultado ? RESULTADO_VERIFICACION_AYUDA[resultado] : '';
+  }
+
+  puedeConfirmar(): boolean {
+    const estado = this.transicionSeleccionada;
+    if (!estado) {
+      return false;
+    }
+    return resultadosPara(estado).length === 0 || this.resultadoSeleccionado !== null;
   }
 
   confirmarCambio(): void {
     const alerta = this.alertaEnEdicion();
     const estadoNuevo = this.transicionSeleccionada;
-    if (!alerta || !estadoNuevo) {
+    if (!alerta || !estadoNuevo || !this.puedeConfirmar()) {
       return;
     }
 
     const observacion = this.observacion.trim();
+    const resultado = resultadosPara(estadoNuevo).length > 0 ? this.resultadoSeleccionado : null;
     this.guardando.set(true);
-    this.service.cambiarEstado(alerta.id, estadoNuevo, observacion || undefined).subscribe({
+    this.service
+      .cambiarEstado(alerta.id, estadoNuevo, observacion || undefined, resultado ?? undefined)
+      .subscribe({
       next: (res) => {
         this.guardando.set(false);
         this.dialogVisible.set(false);
@@ -326,6 +387,7 @@ export class Alertas {
           {
             ...alerta,
             estado: res.data?.estado ?? estadoNuevo,
+            resultadoVerificacion: res.data?.resultadoVerificacion ?? resultado,
             fechaActualizacion: res.data?.fechaActualizacion ?? alerta.fechaActualizacion
           },
           0

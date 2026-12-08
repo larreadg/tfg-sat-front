@@ -10,6 +10,17 @@ import { SeguimientoResumen } from './alerta-seguimiento.model';
 /** Estados de una alerta (enum `EstadoAlerta` del back). */
 export type EstadoAlerta = 'NUEVA' | 'EN_REVISION' | 'DERIVADA' | 'CERRADA' | 'DESCARTADA';
 
+/** Resultado de la verificación, obligatorio al cerrar o descartar (enum `ResultadoVerificacion` del back). */
+export type ResultadoVerificacion =
+  | 'CONFIRMADO_INSPECCION'
+  | 'CONFIRMADO_LABORATORIO'
+  | 'NO_CONFIRMADO'
+  | 'REPORTE_NO_VALIDO'
+  | 'SIN_VERIFICAR';
+
+/** Sistema que abastece la fuente (enum `TipoSistemaAgua` del back). */
+export type TipoSistemaAgua = 'RED' | 'POZO' | 'SUPERFICIAL' | 'ENVASADA' | 'DESCONOCIDO';
+
 /** Origen de la alerta cuando nace de un reporte individual. */
 export interface AlertaReporte {
   id: number;
@@ -30,6 +41,8 @@ export interface AlertaListItem {
   id: number;
   nivel: number;
   estado: EstadoAlerta;
+  /** Solo en Cerrada o Descartada; null en las abiertas y en las cerradas antes de exigirlo. */
+  resultadoVerificacion: ResultadoVerificacion | null;
   motivo: string;
   fechaCreacion: string;
   fechaActualizacion: string;
@@ -69,6 +82,10 @@ export interface AlertaPuntoCriticoDetalle {
   longitudCentro: number;
   radioMetros: number;
   cantidadReportes: number;
+  /** Personas distintas del grupo; 0 en un punto anterior a este dato. */
+  cantidadCiudadanos: number;
+  /** null: formado sin agrupar por sistema, o antes de que existiera el agrupamiento. */
+  tipoSistema: TipoSistemaAgua | null;
   nivel: number;
   estado: string;
   ventanaInicio: string;
@@ -80,6 +97,7 @@ export interface AlertaDetalle {
   id: number;
   nivel: number;
   estado: EstadoAlerta;
+  resultadoVerificacion: ResultadoVerificacion | null;
   motivo: string;
   fechaCreacion: string;
   fechaActualizacion: string;
@@ -111,6 +129,23 @@ export interface AlertasFiltros {
 export interface CambiarEstadoAlerta {
   estadoNuevo: EstadoAlerta;
   observacion?: string;
+  /** Obligatorio al pasar a Cerrada o Descartada; prohibido en los demás. */
+  resultadoVerificacion?: ResultadoVerificacion;
+}
+
+/**
+ * Resultados que admite cada estado terminal (espejo de `RESULTADOS_POR_ESTADO`
+ * del back, que es la barrera real). Un descarte no puede ser "confirmado": si se
+ * confirmó, se cierra.
+ */
+export const RESULTADOS_POR_ESTADO: Partial<Record<EstadoAlerta, ResultadoVerificacion[]>> = {
+  CERRADA: ['CONFIRMADO_INSPECCION', 'CONFIRMADO_LABORATORIO', 'NO_CONFIRMADO', 'SIN_VERIFICAR'],
+  DESCARTADA: ['REPORTE_NO_VALIDO', 'NO_CONFIRMADO', 'SIN_VERIFICAR']
+};
+
+/** Resultados válidos para pasar a `estado` (vacío = el estado no pide resultado). */
+export function resultadosPara(estado: EstadoAlerta | null): ResultadoVerificacion[] {
+  return estado ? (RESULTADOS_POR_ESTADO[estado] ?? []) : [];
 }
 
 /**
