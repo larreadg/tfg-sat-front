@@ -384,12 +384,22 @@ export class Alertas {
     if (!this.puedeVerLaboratorio) {
       return;
     }
+    // La respuesta puede llegar con el diálogo ya abierto para otra alerta: si se
+    // aplicara, sugeriría "Confirmado por laboratorio" en una alerta sin muestras.
+    const sigueAbierta = () => this.alertaEnEdicion()?.id === alertaId;
     this.laboratorioService.listarMuestras(alertaId).subscribe({
       next: (res) => {
+        if (!sigueAbierta()) {
+          return;
+        }
         this.laboratorio.set(res.data?.resumen ?? null);
         this.preseleccionarPorLaboratorio();
       },
-      error: () => this.laboratorio.set(null)
+      error: () => {
+        if (sigueAbierta()) {
+          this.laboratorio.set(null);
+        }
+      }
     });
   }
 
