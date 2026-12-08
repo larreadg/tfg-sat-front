@@ -3,5 +3,5 @@ export const environment = {
   // Sitekey del widget de Cloudflare para desarrollo.
   turnstileSiteKey: '1x00000000000000000000AA',
   appName: 'AGUARD',
-  appVersion: 'v1.0.1'
+  appVersion: 'v1.1.0'
 };
